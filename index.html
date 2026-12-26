@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Abdul Wahab Butt portfolio</title>
+<meta name="description" content="DevOps and DevSecOps engineer for healthcare SaaS. I build, secure and release apps with security checks inside every pipeline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wahab-debug.github.io/">
+<meta property="og:title" content="Abdul Wahab Butt · DevOps &amp; DevSecOps Engineer">
+<meta property="og:description" content="How I build, secure and release healthcare apps, plus my home-lab cloud platform.">
+<meta property="og:image" content="https://wahab-debug.github.io/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Abdul Wahab Butt, DevOps and DevSecOps Engineer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Abdul Wahab Butt · DevOps &amp; DevSecOps Engineer">
+<meta name="twitter:description" content="How I build, secure and release healthcare apps, plus my home-lab cloud platform.">
+<meta name="twitter:image" content="https://wahab-debug.github.io/assets/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -307,7 +320,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
     <p class="lede rv">My public home-lab project: a multi-environment DevOps platform on AWS, written infrastructure-first.</p>
     <div class="lab panel rv">
       <div>
-        <h3>Multi-environment DevOps platform on AWS EKS (home lab, work in progress) <span class="wip">Work in progress</span></h3>
+        <h3>Multi-environment DevOps platform on AWS EKS <span class="wip">Work in progress</span></h3>
         <p>Dev, staging and prod, each with its own VPC, EKS cluster and Terraform state. Designed to deploy through GitHub Actions with OIDC (no stored cloud keys) and blue/green releases with Argo Rollouts. Currently being built and tested in my lab.</p>
         <div class="tags"><span>Terraform</span><span>AWS EKS</span><span>Kubernetes</span><span>Helm</span><span>Argo Rollouts</span><span>GitHub Actions</span><span>Trivy</span><span>Prometheus</span><span>Grafana</span></div>
         <div class="cta"><a class="btn p" href="https://github.com/wahab-debug/platform" target="_blank" rel="noopener">View the repo</a></div>
@@ -365,11 +378,11 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
     <h2>Need pipelines that don't break?</h2>
     <p class="lede">Open to DevOps and DevSecOps roles, remote or on-site. Happy to relocate, ideally to Germany, elsewhere in Europe or the Gulf.</p>
     <div class="cta">
-      <a class="btn p" href="mailto:wahab.deve@gmail.com">Email me</a>
+      <a class="btn p" href="mailto:wahabbutt950@gmail.com">Email me</a>
       <a class="btn s" href="https://www.linkedin.com/in/abdull-wahaab-butt/" target="_blank" rel="noopener">LinkedIn</a>
       <a class="btn s" href="https://github.com/wahab-debug" target="_blank" rel="noopener">GitHub</a>
     </div>
-    <div class="copy"><span id="mail">wahab.deve@gmail.com</span><button type="button" id="copyBtn">Copy</button></div>
+    <div class="copy"><span id="mail">wahabbutt950@gmail.com</span><button type="button" id="copyBtn">Copy</button></div>
   </div>
 </section>
 
@@ -411,7 +424,7 @@ CareCloud DevOps team · Rawalpindi, Pakistan
  lab:()=>`wahab-debug/platform
 AWS EKS · Terraform · GitHub Actions (OIDC) · blue/green releases
 <span class="d">github.com/wahab-debug/platform</span>`,
- contact:()=>`email     wahab.deve@gmail.com
+ contact:()=>`email     wahabbutt950@gmail.com
 linkedin  linkedin.com/in/abdull-wahaab-butt
 github    github.com/wahab-debug`,
  sudo:()=>`<span class="w">permission denied: nice try. least privilege applies here too.</span>`,
@@ -523,7 +536,7 @@ $('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(
 
 /* ---------- copy email ---------- */
 $('copyBtn').addEventListener('click',async()=>{const b=$('copyBtn');
-  try{await navigator.clipboard.writeText('wahab.deve@gmail.com');b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+  try{await navigator.clipboard.writeText('wahabbutt950@gmail.com');b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
   setTimeout(()=>b.textContent='Copy',1800)});
 
 /* ---------- scroll ---------- */

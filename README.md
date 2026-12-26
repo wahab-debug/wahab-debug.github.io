@@ -10,9 +10,9 @@ Every push to `main` runs `.github/workflows/deploy.yml`:
 
 1. Clones the repo (it uses SHA-256 commit hashes, so plain `git` is used instead of `actions/checkout`).
 2. Checks that the page and its assets are present.
-3. Publishes only `index.html` and `assets/` to GitHub Pages.
+3. Publishes only `index.html` and `assets/` to GitHub Pages, in a separate deploy job.
 
-The job has only the permissions Pages needs, and every action is pinned to a full commit SHA.
+Each job has only the permissions it needs, and every action is pinned to a full commit SHA.
 
 ## Fonts
 

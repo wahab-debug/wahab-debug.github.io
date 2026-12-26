@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abdul Wahab Butt portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f2ff,#15131f);
+--bg2:light-dark(#ebe5ff,#1b1828);
+--card:light-dark(#ffffff,#221f32);
+--ink:light-dark(#1f1b33,#f1eeff);
+--mut:light-dark(#5e5878,#b3acd0);
+--edge:light-dark(#1f1b33,#0a0812);
+--lav:#c8b6ff;--lav2:#a58cff;--sky:#b5dcff;--sky2:#7fb8f0;--mint:#a8ecd2;--peach:#ffc9a8;
+--acc:light-dark(#5b3fd6,#c8b6ff);
+--px:light-dark(4px 4px 0 #1f1b33,4px 4px 0 #0a0812)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--acc)}
+h1,h2,h3{margin:0;font-family:"Pixelify Sans",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+h2{font-size:clamp(32px,5vw,50px);line-height:1.05}
+h3{font-size:21px;line-height:1.2}
+p{margin:0}
+h1,h2,h3,p,li{overflow-wrap:break-word}
+.wrap{max-width:1180px;margin:0 auto;position:relative}
+.band{position:relative;padding-block:clamp(60px,8vw,110px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--bg2)}
+.lede{color:var(--mut);font-size:clamp(17px,2vw,19px);max-width:620px;margin-top:14px}
+.tag{display:inline-flex;align-items:center;gap:8px;font:500 14px "JetBrains Mono",ui-monospace,monospace;color:var(--mut);margin-bottom:14px}
+.tag::before{content:"";width:10px;height:10px;background:var(--lav2)}
+
+/* pixel boxes */
+.box{background:var(--card);border:3px solid var(--edge);box-shadow:var(--px)}
+.box.hover{transition:transform .12s steps(2),box-shadow .12s steps(2)}
+.box.hover:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--edge)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:3px solid var(--edge)}
+nav .wrap{display:flex;align-items:center;gap:16px;height:62px;padding-inline:max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;font:600 20px "Pixelify Sans",sans-serif;color:var(--ink);text-decoration:none;flex:none}
+.brand i{width:32px;height:32px;display:grid;place-items:center;font-style:normal;font-size:14px;background:var(--lav);color:#1f1b33;border:3px solid var(--edge)}
+.links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.links::-webkit-scrollbar{display:none}
+.links a{flex:none;color:var(--mut);font:500 16px "Pixelify Sans",sans-serif;padding:8px 12px;min-height:40px;display:flex;align-items:center;text-decoration:none;border:2px solid transparent}
+.links a:hover{color:var(--ink)}
+.links a.on{color:#1f1b33;background:var(--lav);border-color:var(--edge)}
+.prog{position:absolute;left:0;bottom:-3px;height:3px;width:0;background:var(--sky2)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;font:600 18px "Pixelify Sans",sans-serif;text-decoration:none;border:3px solid var(--edge);box-shadow:var(--px);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--edge)}
+.btn.p{background:var(--lav);color:#1f1b33}
+.btn.s{background:var(--sky);color:#1f1b33}
+.btn:hover{filter:brightness(1.05)}
+a:focus-visible,button:focus-visible{outline:3px dashed var(--acc);outline-offset:4px}
+
+/* hero */
+.hero{padding-top:clamp(36px,5vw,64px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,52px);align-items:center}
+.p1{display:inline-flex;align-items:center;gap:10px;padding:6px 12px;font:600 15px "Pixelify Sans",sans-serif;background:var(--mint);color:#1f1b33;border:3px solid var(--edge)}
+.p1 i{width:10px;height:10px;background:#1f8f68;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero h1{font-size:clamp(46px,7.4vw,86px);line-height:.98;margin-top:20px}
+.hero .role{font-size:clamp(18px,2.1vw,21px);color:var(--mut);margin-top:16px;max-width:560px}
+.typer{margin-top:20px;font:14px/1.5 "JetBrains Mono",monospace;color:#d8d2f5;padding:12px 16px;background:#1f1b33;border:3px solid var(--edge);box-shadow:var(--px);max-width:540px;min-height:50px}
+.typer b{color:var(--lav);font-weight:500}.typer span{color:#fff}
+.typer u{display:inline-block;width:9px;height:16px;background:var(--sky);vertical-align:-2px;margin-left:2px;text-decoration:none;animation:blink 1s steps(1) infinite}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+.scene{padding:0;overflow:hidden;line-height:0}
+.scene svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.cloud{animation:drift 40s linear infinite}
+.cloud.b{animation-duration:60s;animation-delay:-20s}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(90px)}}
+.belt{animation:belt 6s steps(24) infinite}
+@keyframes belt{from{transform:translateX(0)}to{transform:translateX(24px)}}
+.led{animation:blink 1.2s steps(1) infinite}.led.b{animation-delay:-.4s}.led.c{animation-delay:-.8s}
+.bob{animation:bob 1.6s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-1px)}}
+.cap{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;font:500 13px "JetBrains Mono",monospace;line-height:1.4;background:#1f1b33;color:#d8d2f5;border-top:3px solid var(--edge)}
+
+/* HUD stats */
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(36px,5vw,56px)}
+.stat{padding:18px 20px;background:var(--c)!important;color:#1f1b33}
+.stat b{display:block;font:700 clamp(32px,4.4vw,48px)/1 "Pixelify Sans",sans-serif}
+.stat span{display:block;font-size:14px;margin-top:8px;color:#3a3452}
+
+/* about */
+.agrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,4vw,48px);align-items:start;margin-top:40px}
+.card{padding:20px}
+.card .face{aspect-ratio:1;border:3px solid var(--edge);background:var(--lav);position:relative;overflow:hidden}
+.card .face img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:auto}
+.card .face svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.card h3{margin-top:16px;font-size:24px}
+.attrs{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.attrs li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}
+.attrs b{font:600 15px "Pixelify Sans",sans-serif;color:var(--acc)}
+.pts{display:grid;gap:14px}
+.pt{padding:18px 20px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.pt i{width:44px;height:44px;display:grid;place-items:center;background:var(--c);border:3px solid var(--edge)}
+.pt i svg{width:20px;height:20px;stroke:#1f1b33}
+.pt h3{font-size:19px}.pt p{color:var(--mut);font-size:15px;margin-top:2px}
+
+/* world map pipeline */
+.map{margin-top:28px;padding:22px}
+.map .hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.map .hd p{color:var(--mut);font-size:14px}
+.pscroll{overflow-x:auto;margin-top:10px}
+.pscroll svg{display:block;min-width:760px;width:100%;height:auto;shape-rendering:crispEdges}
+.hop{animation:hop 7s steps(42) infinite}
+@keyframes hop{from{transform:translateX(0)}to{transform:translateX(1040px)}}
+
+/* levels */
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+.lv{padding:22px;display:flex;flex-direction:column;gap:12px}
+.lv .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lv .badge{font:600 14px "Pixelify Sans",sans-serif;padding:3px 10px;background:var(--c);color:#1f1b33;border:2px solid var(--edge)}
+.lv .ic{width:40px;height:40px;display:grid;place-items:center;background:var(--c);color:#1f1b33;border:3px solid var(--edge)}
+.lv .ic svg{width:20px;height:20px}
+.lv ul{margin:0;padding-left:18px;color:var(--mut);font-size:15px}
+.lv li{margin-bottom:5px}.lv li::marker{content:"▸ ";color:var(--acc)}
+
+/* main quest */
+.quest{margin-top:22px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,44px);align-items:center}
+.quest p{color:var(--mut);margin-top:10px}
+.qs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.qs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border:3px solid var(--edge);background:var(--bg2)}
+.qs b{font:600 17px "Pixelify Sans",sans-serif}
+.qs span{grid-column:1/-1;color:var(--mut);font-size:14px}
+.qs em{font:600 13px "JetBrains Mono",monospace;font-style:normal;padding:2px 8px;border:2px solid var(--edge);color:#1f1b33}
+.qs .done em{background:var(--mint)}.qs .now em{background:var(--lav)}.qs .lock em{background:var(--card);color:var(--mut)}
+.qs .lock{opacity:.8;border-style:dashed}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tags span{font:500 13px "JetBrains Mono",monospace;padding:3px 9px;background:var(--bg2);color:var(--ink);border:2px solid var(--edge)}
+
+/* training grounds */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+.tr{padding:22px;display:flex;flex-direction:column;gap:10px}
+.tr p{color:var(--mut)}
+.tr-k{align-self:flex-start;display:inline-block;font:500 13px "JetBrains Mono",monospace;padding:3px 9px;background:var(--sky);color:#1f1b33;border:2px solid var(--edge)}
+.tr .k{align-self:flex-start;font:500 13px "JetBrains Mono",monospace;padding:3px 9px;background:var(--sky);color:#1f1b33;border:2px solid var(--edge)}
+
+/* quest log */
+.log{margin-top:40px;padding:clamp(20px,3vw,30px)}
+.log .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline}
+.log .when{font:500 14px "JetBrains Mono",monospace;color:var(--mut)}
+.log .org{color:var(--mut);margin-top:2px}
+.log ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.log li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;color:var(--ink)}
+.log li::before{content:"";width:12px;height:12px;margin-top:6px;background:var(--mint);border:2px solid var(--edge)}
+.award{display:inline-flex;gap:10px;align-items:center;margin-top:18px;padding:8px 14px;background:var(--peach);color:#1f1b33;border:3px solid var(--edge);font:600 16px "Pixelify Sans",sans-serif}
+
+/* inventory */
+.inv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+.slot{padding:20px}
+.slot h3{font-size:19px;display:flex;align-items:center;gap:10px}
+.slot h3 i{width:14px;height:14px;background:var(--c);border:2px solid var(--edge)}
+.slot .tags span.lab{border-style:dashed;color:var(--mut)}
+.legend{margin-top:16px;color:var(--mut);font-size:14px}
+
+/* side quests */
+.ptop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.chip{min-height:44px;padding:0 18px;border:3px solid var(--edge);background:var(--card);color:var(--ink);font:600 16px "Pixelify Sans",sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--lav);color:#1f1b33;box-shadow:var(--px)}
+.note{margin-top:16px;font-size:14px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.smp{font:600 12px "JetBrains Mono",monospace;padding:2px 8px;background:#ffe3a3;color:#5a4300;border:2px solid var(--edge)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-top:22px}
+.pc{padding:18px;display:flex;flex-direction:column;gap:8px;min-height:170px}
+.pc .top{display:flex;justify-content:space-between;align-items:center}
+.pc .ic{width:36px;height:36px;display:grid;place-items:center;background:var(--c);color:#1f1b33;border:2px solid var(--edge)}
+.pc .ic svg{width:18px;height:18px}
+.pc h3{font-size:18px}.pc p{color:var(--mut);font-size:14px}
+.pc .tags{margin-top:auto}.pc .tags span{font-size:12px;padding:1px 7px}
+.count{color:var(--mut);font:500 14px "JetBrains Mono",monospace}
+
+/* origin */
+.egrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:40px}
+
+/* contact */
+.contact{text-align:center}
+.contact h2{font-size:clamp(38px,6vw,68px)}
+.contact .lede{margin-inline:auto}
+.contact .cta{justify-content:center}
+.press{display:inline-block;margin-top:18px;font:600 18px "Pixelify Sans",sans-serif;color:var(--acc);animation:blink 1.2s steps(1) infinite}
+.small{margin-top:16px;color:var(--mut);font-size:14px}
+footer{padding:24px max(5vw,16px);border-top:3px solid var(--edge);color:var(--mut);font:500 14px "JetBrains Mono",monospace}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+
+@media (prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+*,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media(max-width:960px){
+.hgrid,.agrid,.quest{grid-template-columns:minmax(0,1fr)}
+.hud,.levels,.three,.inv{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{max-width:420px}
+}
+@media(max-width:640px){
+.levels,.three,.inv,.egrid{grid-template-columns:minmax(0,1fr)}
+.brand span{display:none}
+.stat b{font-size:30px}.stat{padding:14px}
+.cap span:last-child{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><i>AW</i><span>Abdul Wahab</span></a>
+    <div class="links" id="links">
+      <a href="#about">Player</a>
+      <a href="#work">Levels</a>
+      <a href="#quest">Main quest</a>
+      <a href="#lab">Training</a>
+      <a href="#experience">Quest log</a>
+      <a href="#skills">Inventory</a>
+      <a href="#projects">Side quests</a>
+      <a href="#education">Origin</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </div>
+  <div class="prog" id="prog"></div>
+</nav>
+
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="hgrid">
+      <div>
+        <span class="p1"><i></i>Player 1 · open to roles in Germany</span>
+        <h1>Abdul Wahab Butt</h1>
+        <p class="role">DevOps engineer for healthcare SaaS. I keep ~50 apps building, shipping, patched and secure, across 35+ Linux and Windows servers.</p>
+        <div class="typer" aria-label="Rotating highlights"><b>&gt;</b> <span id="typed"></span><u></u></div>
+        <div class="cta">
+          <a class="btn p" href="#work">Press start</a>
+          <a class="btn s" href="https://github.com/wahab-debug" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn s" href="https://www.linkedin.com/in/abdull-wahaab-butt/" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+
+      <figure class="box scene" style="margin:0" aria-label="Pixel scene: an engineer sends containers along a conveyor into server racks">
+        <svg viewBox="0 0 160 100" role="img" aria-hidden="true">
+          <rect width="160" height="100" fill="#b5dcff"/>
+          <rect y="0" width="160" height="22" fill="#c8b6ff"/>
+          <rect y="22" width="160" height="10" fill="#c3c4ff"/>
+          <rect y="32" width="160" height="10" fill="#bccfff"/>
+          <!-- sun -->
+          <rect x="128" y="10" width="14" height="14" fill="#fff4d6"/><rect x="126" y="12" width="18" height="10" fill="#fff4d6"/>
+          <!-- clouds -->
+          <g class="cloud" fill="#fff"><rect x="10" y="14" width="24" height="6"/><rect x="16" y="10" width="12" height="4"/><rect x="6" y="18" width="32" height="4"/></g>
+          <g class="cloud b" fill="#fff"><rect x="60" y="26" width="20" height="5"/><rect x="65" y="22" width="10" height="4"/><rect x="56" y="29" width="28" height="4"/></g>
+          <!-- far hills -->
+          <rect x="0" y="58" width="160" height="12" fill="#a58cff"/>
+          <rect x="10" y="52" width="30" height="6" fill="#a58cff"/><rect x="70" y="50" width="40" height="8" fill="#a58cff"/><rect x="130" y="54" width="30" height="4" fill="#a58cff"/>
+          <!-- ground -->
+          <rect x="0" y="70" width="160" height="30" fill="#2b2545"/>
+          <rect x="0" y="70" width="160" height="3" fill="#5b3fd6"/>
+          <g fill="#3a3360"><rect x="8" y="80" width="6" height="2"/><rect x="40" y="90" width="8" height="2"/><rect x="96" y="84" width="6" height="2"/><rect x="140" y="92" width="8" height="2"/></g>
+          <!-- server racks -->
+          <g>
+            <rect x="112" y="34" width="20" height="36" fill="#1f1b33"/><rect x="114" y="36" width="16" height="32" fill="#3a3452"/>
+            <rect x="134" y="40" width="20" height="30" fill="#1f1b33"/><rect x="136" y="42" width="16" height="26" fill="#3a3452"/>
+            <g fill="#575073"><rect x="116" y="39" width="12" height="2"/><rect x="116" y="45" width="12" height="2"/><rect x="116" y="51" width="12" height="2"/><rect x="116" y="57" width="12" height="2"/><rect x="116" y="63" width="12" height="2"/>
+            <rect x="138" y="45" width="12" height="2"/><rect x="138" y="51" width="12" height="2"/><rect x="138" y="57" width="12" height="2"/><rect x="138" y="63" width="12" height="2"/></g>
+            <rect class="led" x="128" y="39" width="2" height="2" fill="#a8ecd2"/><rect class="led b" x="128" y="51" width="2" height="2" fill="#a8ecd2"/><rect class="led c" x="128" y="63" width="2" height="2" fill="#ffc9a8"/>
+            <rect class="led b" x="150" y="45" width="2" height="2" fill="#a8ecd2"/><rect class="led" x="150" y="57" width="2" height="2" fill="#a8ecd2"/>
+          </g>
+          <!-- conveyor -->
+          <rect x="40" y="64" width="72" height="4" fill="#1f1b33"/>
+          <g fill="#575073"><rect x="42" y="68" width="4" height="4"/><rect x="58" y="68" width="4" height="4"/><rect x="74" y="68" width="4" height="4"/><rect x="90" y="68" width="4" height="4"/><rect x="106" y="68" width="4" height="4"/></g>
+          <g class="belt">
+            <g><rect x="44" y="54" width="10" height="10" fill="#7fb8f0"/><rect x="44" y="54" width="10" height="2" fill="#b5dcff"/><rect x="47" y="58" width="4" height="2" fill="#1f1b33"/></g>
+            <g><rect x="68" y="54" width="10" height="10" fill="#c8b6ff"/><rect x="68" y="54" width="10" height="2" fill="#e4dbff"/><rect x="71" y="58" width="4" height="2" fill="#1f1b33"/></g>
+            <g><rect x="92" y="54" width="10" height="10" fill="#a8ecd2"/><rect x="92" y="54" width="10" height="2" fill="#d4f7ea"/><rect x="95" y="58" width="4" height="2" fill="#1f1b33"/></g>
+          </g>
+          <!-- shield checkpoint over the belt -->
+          <rect x="82" y="40" width="2" height="24" fill="#1f1b33"/>
+          <rect x="78" y="34" width="10" height="9" fill="#a8ecd2"/><rect x="80" y="43" width="6" height="2" fill="#a8ecd2"/><rect x="82" y="45" width="2" height="1" fill="#a8ecd2"/>
+          <rect x="80" y="37" width="2" height="2" fill="#1f1b33"/><rect x="82" y="39" width="2" height="2" fill="#1f1b33"/><rect x="84" y="35" width="2" height="4" fill="#1f1b33"/>
+          <!-- engineer -->
+          <g class="bob">
+            <rect x="20" y="44" width="10" height="4" fill="#2b2545"/>
+            <rect x="21" y="48" width="8" height="7" fill="#e7b48f"/>
+            <rect x="23" y="50" width="1" height="1" fill="#1f1b33"/><rect x="27" y="50" width="1" height="1" fill="#1f1b33"/>
+            <rect x="19" y="55" width="12" height="10" fill="#5b3fd6"/>
+            <rect x="31" y="57" width="6" height="3" fill="#5b3fd6"/>
+            <rect x="21" y="65" width="3" height="5" fill="#1f1b33"/><rect x="26" y="65" width="3" height="5" fill="#1f1b33"/>
+          </g>
+          <!-- laptop -->
+          <rect x="34" y="58" width="10" height="7" fill="#1f1b33"/><rect x="35" y="59" width="8" height="5" fill="#a8ecd2"/><rect x="32" y="65" width="14" height="2" fill="#1f1b33"/>
+        </svg>
+        <figcaption class="cap"><span>build → scan → ship</span><span>world 1 · CareCloud</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="hud">
+      <div class="stat box" style="--c:var(--lav)"><b data-n="50" data-p="~">~50</b><span>healthcare SaaS apps I release and support</span></div>
+      <div class="stat box" style="--c:var(--sky)"><b data-n="35">35+</b><span>on-prem servers: ~15 Linux, 20+ Windows</span></div>
+      <div class="stat box" style="--c:var(--lav)"><b data-n="100">100+</b><span>Azure DevOps pipelines I maintain, 50+ I built</span></div>
+      <div class="stat box" style="--c:var(--sky)"><b data-n="150" data-p="~">~150</b><span>developers across ~10 teams I support</span></div>
+      <div class="stat box" style="--c:var(--lav)"><b>10–15</b><span>deployment and support requests a week</span></div>
+      <div class="stat box" style="--c:var(--sky)"><b>Weekly</b><span>production releases, after VAPT sign-off</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band alt" id="about">
+  <div class="wrap">
+    <span class="tag">Player</span>
+    <h2>Build it. Secure it.<br>Ship it. Keep it running.</h2>
+    <p class="lede">I look after the whole path from code to running app: pipelines, servers, releases, patching, secrets and security.</p>
+    <div class="agrid">
+      <div class="card box">
+        <div class="face">
+          <img id="photo" alt="Abdul Wahab Butt" hidden>
+          <svg viewBox="0 0 32 32" aria-hidden="true" id="mono">
+            <rect width="32" height="32" fill="#c8b6ff"/>
+            <rect x="0" y="24" width="32" height="8" fill="#a58cff"/>
+            <g fill="#1f1b33">
+              <rect x="6" y="9" width="2" height="12"/><rect x="12" y="9" width="2" height="12"/><rect x="8" y="7" width="4" height="2"/><rect x="8" y="14" width="4" height="2"/>
+              <rect x="17" y="7" width="2" height="12"/><rect x="25" y="7" width="2" height="12"/><rect x="19" y="19" width="2" height="2"/><rect x="23" y="19" width="2" height="2"/><rect x="21" y="15" width="2" height="4"/>
+            </g>
+          </svg>
+        </div>
+        <h3>Abdul Wahab Butt</h3>
+        <ul class="attrs">
+          <li><b>Class</b><span>DevOps engineer</span></li>
+          <li><b>Guild</b><span>CareCloud DevOps team</span></li>
+          <li><b>Base</b><span>Islamabad, Pakistan</span></li>
+          <li><b>Quest</b><span>DevOps and DevSecOps roles, including Germany</span></li>
+        </ul>
+      </div>
+      <div>
+        <div class="pts" id="pts"></div>
+        <div class="map box" aria-label="Release path from commit to production">
+          <div class="hd"><h3>World map: commit to production</h3><p>Every release passes scans and VAPT sign-off.</p></div>
+          <div class="pscroll">
+            <svg viewBox="0 0 1180 170" role="img" aria-label="Commit, build, Trivy scan, SonarQube, staging, pre-live, production">
+              <rect x="70" y="66" width="1040" height="8" style="fill:var(--bg2)"/>
+              <g fill="#7fb8f0"><rect x="70" y="68" width="1040" height="4" opacity=".7"/></g>
+              <g class="hop"><rect x="62" y="58" width="16" height="16" fill="#5b3fd6"/><rect x="66" y="62" width="4" height="4" fill="#fff"/></g>
+              <g id="stages"></g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="work">
+  <div class="wrap">
+    <span class="tag">Levels</span>
+    <h2>Six levels I play every day</h2>
+    <p class="lede">My day-to-day work at CareCloud, area by area.</p>
+    <div class="levels" id="levels"></div>
+  </div>
+</section>
+
+<section class="band alt" id="quest">
+  <div class="wrap">
+    <span class="tag">Main quest</span>
+    <h2>Building the security toolchain</h2>
+    <div class="quest box">
+      <div>
+        <h3>My proudest work</h3>
+        <p>Scanning that started inside the pipelines and keeps growing into a full security toolchain, one stage at a time.</p>
+        <div class="tags"><span>Trivy</span><span>SonarQube</span><span>DefectDojo</span><span>Snyk</span><span>Grafana</span><span>OWASP ZAP</span></div>
+      </div>
+      <ol class="qs" aria-label="Security toolchain stages">
+        <li class="done"><b>Trivy image scanning</b><em>Cleared</em><span>Live in 120+ pipelines, with a Grafana dashboard for failed builds.</span></li>
+        <li class="done"><b>SonarQube quality gates</b><em>Cleared</em><span>Code issues flagged in the pipeline, before release.</span></li>
+        <li class="done"><b>DefectDojo proof of concept</b><em>Cleared</em><span>Trivy and SonarQube findings collected in one place.</span></li>
+        <li class="now"><b>Snyk rollout</b><em>In progress</em><span>Being rolled out now.</span></li>
+        <li class="lock"><b>OWASP ZAP</b><em>Locked</em><span>Planned next, for scanning running apps.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="lab">
+  <div class="wrap">
+    <span class="tag">Training grounds</span>
+    <h2>Bonus world: a cloud platform I built</h2>
+    <p class="lede">My home-lab project, public on GitHub: a multi-environment DevOps platform on AWS, written infrastructure-first.</p>
+    <article class="quest box" style="margin-top:36px">
+      <div>
+        <span class="tr-k">Home lab · public repo</span>
+        <h3 style="margin-top:12px">Production-grade DevOps platform on AWS (EKS)</h3>
+        <p>Dev, staging and prod, each with its own VPC, EKS cluster and Terraform state. Deployed through GitHub Actions with no static cloud keys, and rolled out blue/green.</p>
+        <div class="tags"><span>Terraform</span><span>AWS EKS</span><span>Kubernetes</span><span>Helm</span><span>Argo Rollouts</span><span>GitHub Actions</span><span>Trivy</span><span>Prometheus</span><span>Grafana</span><span>Fluent Bit</span></div>
+        <div class="cta" style="margin-top:22px"><a class="btn p" href="https://github.com/wahab-debug/platform" target="_blank" rel="noopener">View the repo</a></div>
+      </div>
+      <ol class="qs" aria-label="What the platform includes">
+        <li class="done"><b>Infrastructure as code</b><em>Terraform</em><span>Reusable VPC, EKS and IRSA modules; state in S3 with DynamoDB locking, split per environment.</span></li>
+        <li class="done"><b>Secure CI/CD</b><em>OIDC</em><span>GitHub Actions signs in to AWS with OIDC, lints Helm, builds the image, scans it with Trivy and pushes to ECR.</span></li>
+        <li class="done"><b>Safe releases</b><em>Blue/green</em><span>Argo Rollouts with preview services, auto deploy to dev, manual approval for staging and prod, images tagged by commit.</span></li>
+        <li class="done"><b>Observability</b><em>Metrics, logs</em><span>Prometheus and Grafana dashboards; Fluent Bit ships logs to CloudWatch.</span></li>
+        <li class="done"><b>Docs like a real team</b><em>ADRs</em><span>Architecture decision records and a rollback runbook.</span></li>
+      </ol>
+    </article>
+  </div>
+</section>
+
+<section class="band alt" id="experience">
+  <div class="wrap">
+    <span class="tag">Quest log</span>
+    <h2>Experience</h2>
+    <div class="log box">
+      <div class="top"><h3>Junior DevOps Engineer · CareCloud</h3><span class="when">Jun 2026 – now</span></div>
+      <div class="org">Healthcare SaaS · Rawalpindi, on-site</div>
+      <ul id="logl"></ul>
+      <div class="award">★ Team of the Month, Achievers Award · Nov 2026</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="skills">
+  <div class="wrap">
+    <span class="tag">Inventory</span>
+    <h2>My stack</h2>
+    <p class="lede">What I use every day, plus what I'm building up in my home lab.</p>
+    <div class="inv" id="inv"></div>
+    <p class="legend">Dashed items are home-lab skills.</p>
+  </div>
+</section>
+
+<section class="band alt" id="projects">
+  <div class="wrap">
+    <span class="tag">Side quests</span>
+    <h2>On my GitHub</h2>
+    <p class="lede">Public repos you can open and check.</p>
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+</section>
+
+<section class="band" id="education">
+  <div class="wrap">
+    <span class="tag">Origin story</span>
+    <h2>Foundation</h2>
+    <div class="egrid">
+      <article class="tr box hover"><span class="k">2021 – 2025</span><h3>BS Computer Science</h3><p>PMAS Arid Agriculture University Rawalpindi, studied at Barani Institute of Information Technology.</p></article>
+      <article class="tr box hover"><span class="k">Self-driven</span><h3>Home-lab training</h3><p>Six months of hands-on Kubernetes, Terraform and AWS practice outside work, including the platform repo above.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt contact" id="contact">
+  <div class="wrap">
+    <span class="tag">Player 2</span>
+    <h2>Need pipelines that don't break?</h2>
+    <p class="lede">Open to DevOps and DevSecOps roles, including in Germany. Let's team up.</p>
+    <div class="cta">
+      <a class="btn p" href="mailto:wahab.deve@gmail.com">Email me</a>
+      <a class="btn s" href="https://www.linkedin.com/in/abdull-wahaab-butt/" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="btn s" href="https://github.com/wahab-debug" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <span class="press" aria-hidden="true">Press start to connect</span>
+    <p class="small">wahab.deve@gmail.com</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><span>© 2026 Abdul Wahab Butt</span><a href="#top">Back to top</a></div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* photo: shows photo.jpg if it sits next to this file, otherwise the pixel AW */
+const ph=$('photo');
+ph.addEventListener('load',()=>{ph.hidden=false;$('mono').style.display='none'});
+if(/github\.io$/.test(location.hostname)||location.protocol==='file:')ph.src='photo.jpg';
+
+/* typed line */
+const lines=['az pipelines run --name prod-release','trivy image app:latest','snyk test  # rollout in progress','kubectl get pods  # home lab','open to DevOps roles in Germany'];
+const tg=$('typed');
+if(still){tg.textContent=lines[0]}else{
+  let li=0,ci=0,del=false;
+  const tick=()=>{const L=lines[li];
+    if(!del){ci++;tg.textContent=L.slice(0,ci);if(ci===L.length){del=true;return setTimeout(tick,1600)}}
+    else{ci--;tg.textContent=L.slice(0,ci);if(ci===0){del=false;li=(li+1)%lines.length}}
+    setTimeout(tick,del?22:50)};
+  tick()}
+
+/* counters */
+const cIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cIO.unobserve(e.target);if(still)return;
+  const el=e.target,n=+el.dataset.n,pre=el.dataset.p||'',suf=pre?'':'+',t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/1100),v=Math.round(n*k);el.textContent=pre+v+suf;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}),{threshold:.6});
+document.querySelectorAll('[data-n]').forEach(el=>cIO.observe(el));
+
+/* world map stages */
+const st=['Commit','Build','Trivy scan','SonarQube','Staging','Pre-live','Production'];
+const gap=(1110-70)/(st.length-1),fills=['#c8b6ff','#b5dcff','#a8ecd2'];
+$('stages').innerHTML=st.map((s,i)=>{const x=70+i*gap,last=i===st.length-1;
+  return `<g transform="translate(${x},70)">
+  <rect x="-24" y="-24" width="48" height="48" fill="#1f1b33"/>
+  <rect x="-20" y="-20" width="40" height="40" fill="${last?'#ffc9a8':fills[i%3]}"/>
+  ${last?'<path d="M-8 -10h4v20h-4zM-4 -10h14v4h-14zM-4 -4h10v4h-10z" fill="#1f1b33"/>':'<path d="M-10 0h4v4h-4zM-6 4h4v4h-4zM-2 0h4v4h-4zM2 -4h4v4h-4zM6 -8h4v4h-4z" fill="#1f1b33"/>'}
+  <text y="54" text-anchor="middle" style="fill:var(--ink)" font-size="18" font-weight="600" font-family="Pixelify Sans,Inter,sans-serif">${s}</text>
+  <text y="76" text-anchor="middle" style="fill:var(--mut)" font-size="13" font-family="JetBrains Mono,monospace">${last?'weekly':'cleared'}</text></g>`}).join('');
+
+/* icons */
+const ic={
+ ops:'<path d="M3 12h5l3-6 3 12 3-6h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>',
+ srv:'<rect x="4" y="4" width="16" height="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="14" width="16" height="6" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="16" width="2" height="2" fill="currentColor"/>',
+ bld:'<path d="M4 20V10l8-6 8 6v10z M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2"/>',
+ sec:'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2"/>',
+ patch:'<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="2"/>',
+ key:'<circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2" fill="none" stroke="currentColor" stroke-width="2"/>',
+ cloud:'<path d="M7 18h10a4 4 0 00.5-8 6 6 0 00-11.5 1.5A3.5 3.5 0 007 18z" fill="none" stroke="currentColor" stroke-width="2"/>'
+};
+
+/* player points */
+const pts=[
+ ['ops','var(--lav)','Ship reliably','Weekly production releases for ~50 apps, through staging and pre-live.'],
+ ['sec','var(--mint)','Secure by default','Scanning in the pipeline, patched servers and secrets kept in Key Vault.'],
+ ['key','var(--sky)','Healthcare-grade','HIPAA-compliant environment, with VAPT sign-off before every prod release.'],
+ ['srv','var(--peach)','Keep it running','Linux and Windows servers, build agents and day-to-day support for ~10 teams.']
+];
+$('pts').innerHTML=pts.map(([i,c,h,p])=>`<div class="pt box" style="--c:${c}"><i><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#1f1b33">${ic[i]}</svg></i><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></div>`).join('');
+
+/* levels */
+const L=[
+ ['var(--lav)','ops','Releases',['Staging, pre-live and production for ~50 .NET, Python, Node.js and Angular apps.','Weekly production releases after VAPT sign-off.','10–15 deployment and support requests a week.']],
+ ['var(--sky)','srv','Servers and runtime',['~15 Linux servers with Nginx and Docker.','20+ Windows servers with IIS.','Standards for Dockerfiles and deployments.']],
+ ['var(--lav)','bld','Build platform',['100+ Azure DevOps pipelines run, 50+ built by me.','5–7 self-hosted build agents set up.','Faster builds and a cleaner release workflow.']],
+ ['var(--mint)','sec','Security',['Trivy and SonarQube in the pipelines.','DefectDojo proof of concept; Snyk rollout in progress.','OWASP ZAP planned next.']],
+ ['var(--sky)','patch','Patching and upgrades',['Upgraded IIS versions to fix a recently found IIS vulnerability.','Version upgrades and vulnerability fixes across servers.']],
+ ['var(--peach)','key','Secrets and compliance',['Created Azure Key Vault and set it up on Windows Server.','Work in a HIPAA-compliant environment.']]
+];
+$('levels').innerHTML=L.map(([c,i,h,b],k)=>`<article class="lv box hover" style="--c:${c}"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[i]}</svg></span><span class="badge">Lv ${k+1}</span></div><h3>${esc(h)}</h3><ul>${b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></article>`).join('');
+
+/* quest log */
+const log=['Release ~50 .NET, Python, Node.js and Angular healthcare apps to staging, pre-live and production, weekly to prod after VAPT sign-off.','Support ~15 Linux (Nginx, Docker) and 20+ Windows (IIS) servers, and handle 10–15 deployment and support requests a week.','Run 100+ Azure DevOps pipelines and built 50+; set up 5–7 self-hosted build agents; improved build times and set Dockerfile and deployment standards.','Patched a recently found IIS vulnerability by upgrading IIS versions.','Created Azure Key Vault and set it up on Windows Server.','Built Trivy scanning into 120+ pipelines with a Grafana dashboard, added SonarQube, ran a DefectDojo proof of concept, and now rolling out Snyk.'];
+$('logl').innerHTML=log.map(x=>`<li>${esc(x)}</li>`).join('');
+
+/* inventory */
+const inv=[
+ ['var(--lav)','CI/CD and releases',['Azure DevOps','Classic pipelines','Self-hosted agents','Staged releases','VAPT sign-off']],
+ ['var(--sky)','Servers and runtime',['Docker','Nginx','Linux','Windows Server','IIS','Patching']],
+ ['var(--mint)','Security',['Trivy','SonarQube','DefectDojo','Snyk','OWASP ZAP','Azure Key Vault','HIPAA environment','Grafana']],
+ ['var(--peach)','Cloud native',['Kubernetes*','Terraform*','AWS EKS*','Helm*','Argo Rollouts*','GitHub Actions*','Prometheus*']],
+ ['var(--lav)','App stacks I ship',['.NET','Python','Node.js','Angular']]
+];
+$('inv').innerHTML=inv.map(([c,h,t])=>`<div class="slot box" style="--c:${c}"><h3><i></i>${esc(h)}</h3><div class="tags">${t.map(x=>x.endsWith('*')?`<span class="lab">${esc(x.slice(0,-1))}</span>`:`<span>${esc(x)}</span>`).join('')}</div></div>`).join('');
+
+/* side quests: real public repos */
+const R=[
+ ['var(--mint)','cloud','platform','Multi-environment DevOps platform on AWS EKS with Terraform, Helm, Argo Rollouts and GitHub Actions.',['Terraform','Kubernetes','AWS'],'https://github.com/wahab-debug/platform'],
+ ['var(--lav)','ops','wahab-debug','My GitHub profile: how I ship code, from commit to monitoring.',['Profile'],'https://github.com/wahab-debug/wahab-debug']
+];
+$('pgrid').innerHTML=R.map(([c,i,t,d,tg,u])=>`<article class="pc box hover" style="--c:${c}">
+  <div class="top"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[i]}</svg></span></div>
+  <h3>${esc(t)}</h3><p>${esc(d)}</p><div class="tags">${tg.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  <a href="${u}" target="_blank" rel="noopener" style="font:600 15px Pixelify Sans,sans-serif">Open on GitHub</a></article>`).join('');
+
+/* scroll: progress bar and scroll spy */
+const prog=$('prog');
+const onScroll=()=>{const h=document.documentElement,max=h.scrollHeight-innerHeight;prog.style.width=(max>0?scrollY/max*100:0)+'%'};
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+const links=[...document.querySelectorAll('#links a')];
+const spy=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
+  links.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;a.classList.toggle('on',on);
+    if(on){const Lk=a.parentElement;Lk.scrollLeft=a.offsetLeft-Lk.clientWidth/2+a.clientWidth/2}})}),{rootMargin:'-45% 0px -50% 0px'});
+links.forEach(a=>{const s=document.querySelector(a.getAttribute('href'));if(s)spy.observe(s)});
+}
+</script>
+</body>
+</html>

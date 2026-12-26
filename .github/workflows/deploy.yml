@@ -6,6 +6,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# The repo uses SHA-256 commit hashes, which actions/checkout can't fetch yet,
+# so the code is cloned with plain git instead.
 permissions:
   contents: read
   pages: write
@@ -19,7 +21,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Get the code
+        run: git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
       - name: Check the page is present and complete
         run: |
           test -s index.html
@@ -33,7 +36,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Get the code
+        run: git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

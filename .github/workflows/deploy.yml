@@ -6,41 +6,51 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# The repo uses SHA-256 commit hashes, which actions/checkout can't fetch yet,
-# so the code is cloned with plain git instead.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# Nothing by default; the job below asks only for what it needs.
+permissions: {}
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Get the code
-        run: git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
-      - name: Check the page is present and complete
-        run: |
-          test -s index.html
-          grep -q '</html>' index.html
-          echo "index.html looks complete"
-
   deploy:
-    needs: check
     runs-on: ubuntu-latest
+    permissions:
+      pages: write      # publish to GitHub Pages
+      id-token: write   # prove the deploy came from this repo
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # The repo uses SHA-256 commit hashes, which actions/checkout can't fetch yet,
+      # so it is cloned with plain git. The repo is public, so no token is needed.
       - name: Get the code
-        run: git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+        run: |
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" src
+          if [ "$(git -C src rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::notice::A newer commit is on $GITHUB_REF_NAME; deploying that one."
+          fi
+
+      - name: Check the page and its files
+        run: |
+          test -s src/index.html
+          grep -q '</html>' src/index.html
+          for f in assets/favicon.svg assets/og-image.png assets/fonts/inter-latin.woff2 \
+                   assets/fonts/space-grotesk-latin.woff2 assets/fonts/jetbrains-mono-latin.woff2; do
+            test -s "src/$f" || { echo "Missing $f"; exit 1; }
+          done
+          echo "index.html and assets look complete"
+
+      - name: Collect only the site files
+        run: |
+          mkdir _site
+          cp src/index.html _site/
+          cp -r src/assets _site/
+
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: .
+          path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

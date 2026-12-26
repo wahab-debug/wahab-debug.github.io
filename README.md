@@ -1,11 +1,19 @@
-# Abdul Wahab Butt portfolio
+# wahab-debug.github.io
 
-One-page portfolio. Deployed to GitHub Pages by the workflow in `.github/workflows/deploy.yml`.
+Source for my portfolio at **https://wahab-debug.github.io/**.
 
-## Put it live
-1. Create a public repo on GitHub named `wahab-debug.github.io` (or any name).
-2. Upload `index.html`, `README.md` and the `.github` folder.
-3. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-4. Push to `main`. The workflow checks the page, then deploys it.
+It is a single static page (`index.html`) with its fonts, icon and social preview image in `assets/`. There is no build step and no tracking.
 
-Everything, including the profile photo, is inside `index.html`.
+## How it deploys
+
+Every push to `main` runs `.github/workflows/deploy.yml`:
+
+1. Clones the repo (it uses SHA-256 commit hashes, so plain `git` is used instead of `actions/checkout`).
+2. Checks that the page and its assets are present.
+3. Publishes only `index.html` and `assets/` to GitHub Pages.
+
+The job has only the permissions Pages needs, and every action is pinned to a full commit SHA.
+
+## Fonts
+
+Inter, Space Grotesk and JetBrains Mono are served from this site (no third-party font requests). They are licensed under the SIL Open Font License 1.1.

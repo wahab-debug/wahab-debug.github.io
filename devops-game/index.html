@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Northbeam: a DevOps office game</title>
+<meta name="description" content="Work a day in the operations team: tickets arrive, you fix real problems with real commands.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<h1 class="sr">Northbeam: a DevOps office game</h1>
+<header id="hud"><p class="badge"><small>Your job</small><b id="job"></b></p><button type="button" id="now" aria-label="Read the current ticket"></button><nav><button type="button" class="btn" id="tickets">Tickets</button><button type="button" class="btn" id="help">How to play</button></nav></header>
+<main><section id="office"></section><section id="desk" hidden></section><section id="hands" hidden></section></main>
+<dialog id="dlg"></dialog>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

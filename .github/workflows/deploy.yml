@@ -36,6 +36,7 @@ jobs:
                    assets/fonts/space-grotesk-latin.woff2 assets/fonts/jetbrains-mono-latin.woff2; do
             test -s "src/$f" || { echo "Missing $f"; exit 1; }
           done
+          test -s src/translate/index.html || { echo "Missing translate/index.html"; exit 1; }
           echo "index.html and assets look complete"
 
       - name: Collect only the site files
@@ -43,6 +44,7 @@ jobs:
           mkdir _site
           cp src/index.html _site/
           cp -r src/assets _site/
+          cp -r src/translate _site/
 
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

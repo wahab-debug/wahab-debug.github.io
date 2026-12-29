@@ -8,11 +8,15 @@ import { Kube } from './sim/k8s.js';
 import { pct, goal, shopGoal, web, fill, debugLog, survives } from './kit.js';
 import { MORE } from './tickets-more.js';
 import { PLUS } from './tickets-plus.js';
+import { RELEASES } from './tickets-release.js';
+import { E2E } from './tickets-e2e.js';
+import { AI } from './tickets-ai.js';
 
 export const LEVELS = [
   { n: 1, name: 'Linux', job: 'Trainee' }, { n: 2, name: 'Networking', job: 'Support technician' }, { n: 3, name: 'On-prem', job: 'Junior sysadmin' },
   { n: 4, name: 'Web and load', job: 'System administrator' }, { n: 5, name: 'Git', job: 'Automation engineer' }, { n: 6, name: 'Containers', job: 'Junior DevOps engineer' },
-  { n: 7, name: 'Cloud', job: 'Cloud engineer' }, { n: 8, name: 'Terraform', job: 'DevOps engineer' }, { n: 9, name: 'Kubernetes', job: 'Kubernetes engineer' }, { n: 10, name: 'On call', job: 'Platform lead' },
+  { n: 7, name: 'Cloud', job: 'Cloud engineer' }, { n: 8, name: 'Terraform', job: 'DevOps engineer' }, { n: 9, name: 'Kubernetes', job: 'Kubernetes engineer' },
+  { n: 10, name: 'Releases', job: 'Release engineer' }, { n: 11, name: 'End to end', job: 'Site reliability engineer' }, { n: 12, name: 'AI in production', job: 'ML platform engineer' }, { n: 13, name: 'On call', job: 'Platform lead' },
 ];
 export const PEOPLE = {
   sara: { name: 'Sara', role: 'Sales' }, jonas: { name: 'Jonas', role: 'Developer' }, mira: { name: 'Mira', role: 'Your team lead' }, omar: { name: 'Omar', role: 'Finance' }, lin: { name: 'Lin', role: 'Network team' },
@@ -205,7 +209,7 @@ const BASE = [
     ways: ['Undo the rollout, the fastest way back to healthy', 'Raise the memory limit to about 256Mi and keep the new version', 'Change the manifest and apply it, so code and cluster agree', 'Set the image back to 2.4.0'],
   },
   {
-    id: 'night-page', level: 10, night: true, title: '3 a.m.: errors, sometimes', from: 'mira', prio: 'Critical', mins: 25,
+    id: 'night-page', level: 13, night: true, title: '3 a.m.: errors, sometimes', from: 'mira', prio: 'Critical', mins: 25,
     text: 'Pager alert: the shop\'s error rate is about 50%. Refreshing sometimes helps. It is 3 a.m., you are on call, and nobody else is awake. The morning rush starts in five hours. Make sure we get through the day.',
     want: ['Customers can use the shop', 'It still works 24 hours from now'],
     talk: { mira: '"Zzz..." Her status says: asleep until 7. You are on your own with this one.', lin: '"Zzz..." The network team starts at 8.' },
@@ -218,4 +222,4 @@ const BASE = [
 ];
 
 // A stage lists its tickets in the order they are written, unless a ticket asks for an earlier place with pos.
-export const TICKETS = LEVELS.flatMap(l => [...BASE, ...MORE, ...PLUS].filter(t => t.level === l.n).map((t, i) => [t.pos ?? 50 + i, t]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+export const TICKETS = LEVELS.flatMap(l => [...BASE, ...MORE, ...PLUS, ...RELEASES, ...E2E, ...AI].filter(t => t.level === l.n).map((t, i) => [t.pos ?? 50 + i, t]).sort((a, b) => a[0] - b[0]).map(x => x[1]));

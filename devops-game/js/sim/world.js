@@ -348,6 +348,7 @@ export class World {
     if (!ip) return `could not resolve database host "${h.shop.db}"`;
     const r = this.reach(h, ip, h.shop.dbPort);
     if (r !== 'ok' || !db?.pg) return `connection to database ${h.shop.db}:${h.shop.dbPort} ${r === 'refused' ? 'refused' : 'timed out'}`;
+    return h.appCheck?.(h);   // a ticket can add its own reason why the app fails
   }
   indexed() { return this.hosts.db01.pg.indexes.some(i => i.table === 'products' && i.cols[0] === 'category' && !i.building); }
   measure() {
@@ -398,7 +399,7 @@ export class World {
     const dbWait = Math.min(cost / Math.max(1 - qRho, .02), 2), share = back ? search / back : 0;
     let failW = 0, lat = 0;
     for (const s of live) {
-      const h = s.h, rps = back * s.weight / W, hold = .015 + share * dbWait + (1 - share) * .001, cap = Math.min(h.shop.workers / hold, h.cores / .015), rho = rps / cap;
+      const h = s.h, rps = back * s.weight / W, adj = h.workAdj?.(rps) ?? { hold: 0, busy: 0 }, hold = .015 + share * dbWait + (1 - share) * .001 + adj.hold, cap = Math.min(Math.max(h.shop.workers - adj.busy, .01) / hold, h.cores / .015), rho = rps / cap;
       const err = this.appError(h);
       const x = res.hosts[h.name] ??= { rps: 0, rho: 0, cpu: 0 };
       x.rps += rps; x.rho += rho; x.cpu = Math.min(1, x.rps * .015 / h.cores); x.err = err;
@@ -419,6 +420,7 @@ export class World {
   }
   // One HTTP request from a machine. Returns { st } when no connection is made, else { code, body }.
   http(from, ip, port, path = '/', headers = '', agent = '') {
+    if (this.ext?.[ip]) return this.ext[ip](from, port, path);   // a ticket can put a company on the internet
     if (this.cloud && Object.values(this.cloud.instances).some(i => i.ip === ip)) { const r = this.cloud.open(ip, port); return r === 'ok' ? { code: 200, body: 'Northbeam status: all systems normal\n', server: 'Caddy' } : { st: r }; }
     const r = this.reach(from, ip, port); if (r !== 'ok') return { st: r };
     const h = ip === '127.0.0.1' ? from : this.byIp(ip);

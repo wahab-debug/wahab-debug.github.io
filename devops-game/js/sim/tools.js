@@ -7,11 +7,12 @@ import { gitCommands } from './git.js';
 import { dockerCommands } from './docker.js';
 import { cloudCommands } from './cloud.js';
 import { kubeCommands } from './k8s.js';
+import { opsCommands, sslTime } from './ops.js';
 
 const err = (e, code = 1) => ({ err: e, code });
 const ago = (w, t) => { const s = Math.max(0, Math.round(w.time - t)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}min ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)} days ago`; };
-const ALIAS = { bind9: 'named', postgres: 'postgresql', 'postgresql@16-main': 'postgresql', sshd: 'ssh', 'dhcpd': 'isc-dhcp-server' };
-const jl = (c, j) => `${c.w.stamp(j.t)} ${c.h.name} ${j.unit}[${c.h.units[j.unit]?.pid ?? 1}]: ${j.msg}`;
+const ALIAS = { chronyd: 'chrony', bind9: 'named', postgres: 'postgresql', 'postgresql@16-main': 'postgresql', sshd: 'ssh', 'dhcpd': 'isc-dhcp-server' };
+const jl = (c, j) => `${c.w.stamp(j.t + (c.h.skew ?? 0))} ${c.h.name} ${j.id ?? j.unit}[${c.h.units[j.unit]?.pid ?? 1}]: ${j.msg}`;   // a server writes its log with its own clock
 
 function systemctl(c) {
   const o = opt(c.args, 'p n t type property state'), [verb = 'list-units', ...names] = o._, h = c.h;
@@ -63,12 +64,15 @@ function curl(c) {
   for (const r of [].concat(o.resolve ?? [])) if (String(r).startsWith(m[2] + ':')) ip = r.split(':')[2];
   const fail = (code, msg) => ({ out: o.w ? String(o.w).replace('%{http_code}', '000').replace(/\\n/g, '\n').replace(/%\{\w+\}/g, '0') : '', err: q ? '' : `curl: (${code}) ${msg}`, code, raw: true });
   if (!ip) return fail(6, `Could not resolve host: ${m[2]}`);
+  const tls = m[1] === 'https' ? c.w.tlsOf?.(ip, port) : undefined, now = c.w.time + (c.h.skew ?? 0), bad = tls && (tls.to < now ? 'certificate has expired' : tls.from > now ? 'certificate is not yet valid' : '');
+  const vtls = tls && o.v ? `* Server certificate:\n*  subject: CN=${tls.cn}\n*  start date: ${sslTime(tls.from)}\n*  expire date: ${sslTime(tls.to)}\n*  subjectAltName: host "${m[2]}" matched cert's "${tls.cn}"\n*  issuer: ${tls.issuer.replace(/,/g, '; ')}\n` : '';
+  if (bad && !o.k && !o.insecure) return { out: '', err: q ? '' : `${vtls}curl: (60) SSL certificate problem: ${bad}\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the webpage mentioned above.`, code: 60 };
   let r = c.w.http(c.h, ip, port, path, [].concat(o.H ?? []).join('\n'), o.A);
   if (r.st === 'reset') return fail(56, 'Recv failure: Connection reset by peer');
   if (r.st) return fail(r.st === 'refused' ? 7 : 28, r.st === 'refused' ? `Failed to connect to ${m[2]} port ${port}: Connection refused` : r.st === 'noroute' ? `Failed to connect to ${m[2]} port ${port}: No route to host` : `Failed to connect to ${m[2]} port ${port} after 5001 ms: Connection timed out`);
   const phrase = { 200: 'OK', 301: 'Moved Permanently', 403: 'Forbidden', 404: 'Not Found', 500: 'Internal Server Error', 502: 'Bad Gateway', 503: 'Service Unavailable', 504: 'Gateway Time-out' }[r.code] ?? '';
   const head = `HTTP/1.1 ${r.code} ${phrase}\nServer: ${r.server ?? 'nginx'}\nContent-Type: text/html\n${r.via ? `X-Served-By: ${r.via}\n` : ''}`;
-  let out = o.I ? head : (o.i || o.v ? (o.v ? `* Connected to ${m[2]} (${ip}) port ${port}\n> GET ${path} HTTP/1.1\n< ` : '') + head + '\n' : '') + r.body;
+  let out = o.I ? head : (o.i || o.v ? (o.v ? `* Connected to ${m[2]} (${ip}) port ${port}\n${vtls}> GET ${path} HTTP/1.1\n< ` : '') + head + '\n' : '') + r.body;
   if (o.o) { if (o.o !== '/dev/null') c.fs.write(c.path(o.o), out, { owner: c.s.user }); out = ''; }
   if (o.w) out += String(o.w).replace('%{http_code}', r.code).replace(/%\{time_total\}/, ((r.ms ?? 24) / 1000).toFixed(3)).replace(/\\n/g, '\n').replace(/%\{\w+\}/g, '');
   if (o.f && r.code >= 400) return { out: '', err: `curl: (22) The requested URL returned error: ${r.code}`, code: 22 };
@@ -179,7 +183,7 @@ export const toolCommands = {
   service: c => c.args[1] ? systemctl({ ...c, args: [c.args[1], c.args[0]] }) : systemctl({ ...c, args: ['list-units'] }),
   journalctl: c => { const o = opt(c.args, 'u n S since p t U until'), us = [].concat(o.u ?? []).map(u => u.replace(/\.service$/, '')).map(u => ALIAS[u] ?? u); let j = c.h.journal.filter(j => !us.length || us.includes(j.unit) || us.some(u => j.msg.includes(u + '.service'))); if (o.k) return `${c.w.stamp(c.h.bootAt)} ${c.h.name} kernel: Linux version ${c.h.kernel ?? '6.8.0-51-generic'}`; if (o.n) j = j.slice(-o.n); if (o.r) j = [...j].reverse(); return j.length ? j.map(x => jl(c, x)).join('\n') : '-- No entries --'; },
   dmesg: c => needRoot(c, 'dmesg: read kernel buffer failed: Operation not permitted') ?? c.h.fs.mounts.filter(m => c.h.fs.free(m) < 65536).map(m => `EXT4-fs (dm-0): Delayed block allocation failed for ${m.at}: error 28 (No space left on device)`).join('\n'),
-  nginx: c => { if (!c.h.units.nginx) return err('nginx: command not found', 127); const o = opt(c.args, 's c g'); const no = needRoot(c, 'nginx: [emerg] open() "/run/nginx.pid" failed (13: Permission denied)'); if (o.v || o.V) return err('nginx version: nginx/1.24.0 (Ubuntu)', 0); if (no) return no; if (o.t || o.T) { try { nginx.load(c.fs); } catch (e) { return err(`nginx: [emerg] ${e.message}\nnginx: configuration file /etc/nginx/nginx.conf test failed`); } return { err: 'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful', out: o.T ? c.fs.read('/etc/nginx/nginx.conf') + Object.values(c.fs.get('/etc/nginx/conf.d').c).map(n => n.data).join('\n') : '', code: 0 }; } if (o.s) return systemctl({ ...c, args: [o.s === 'reload' ? 'reload' : 'stop', 'nginx'] }); return systemctl({ ...c, args: ['start', 'nginx'] }); },
+  nginx: c => { if (!c.h.units.nginx) return err('nginx: command not found', 127); const o = opt(c.args, 's c g'); const no = needRoot(c, 'nginx: [emerg] open() "/run/nginx.pid" failed (13: Permission denied)'); if (o.v || o.V) return err('nginx version: nginx/1.24.0 (Ubuntu)', 0); if (no) return no; if (o.t || o.T) { try { nginx.load(c.fs); } catch (e) { return err(`nginx: [emerg] ${e.message}\nnginx: configuration file /etc/nginx/nginx.conf test failed`); } const tl = c.h.tlsCheck?.(); if (tl) return err(`${tl}\nnginx: configuration file /etc/nginx/nginx.conf test failed`); return { err: 'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful', out: o.T ? c.fs.read('/etc/nginx/nginx.conf') + Object.values(c.fs.get('/etc/nginx/conf.d').c).map(n => n.data).join('\n') : '', code: 0 }; } if (o.s) return systemctl({ ...c, args: [o.s === 'reload' ? 'reload' : 'stop', 'nginx'] }); return systemctl({ ...c, args: ['start', 'nginx'] }); },
   logrotate: c => { const no = needRoot(c); if (no) return no; const o = opt(c.args, 's'); if (o.d) return c.w.rotates(c.h) ? 'considering log /var/log/shop/*.log\n  log needs rotating' : 'Handling 0 logs'; if (c.w.rotates(c.h) && (o.f || true)) { const p = c.h.shop?.log ?? '/var/log/shop/shop.log', n = c.fs.get(p); if (n && (o.f || (n.size ?? 0) > 1e8)) { c.fs.put(c.fs.real(p) + '.1.gz', file('', { size: Math.min(c.fs.size(n) * .05, 4e8), o: n.o })); n.data = ''; delete n.size; } return ''; } return ''; },
   netplan: c => { const v = c.args[0]; if (v === 'get') return c.sh.call(['cat', '/etc/netplan/01-netcfg.yaml']); const no = needRoot(c, 'ERROR: netplan needs to be run as root'); if (no) return no; if (!/^(apply|try|generate)$/.test(v ?? '')) return err('usage: netplan {apply,try,generate,get}'); if (v === 'generate') { const n = c.h.readNet(); return n.err ? err(n.err) : ''; } const e = c.h.netFromFile(); if (e) return err(e); return v === 'try' ? 'Configuration accepted.' : ''; },
   ping: c => { const o = opt(c.args, 'c W i w s'), t = o._[0]; if (!t) return err('ping: usage error: Destination address required'); const ip = c.w.resolve(c.h, t); if (!ip) return err(`ping: ${t}: Name or service not known`, 2); const r = c.w.reach(c.h, ip), n = Math.min(+(o.c ?? 3), 10); if (r === 'noroute') return err('ping: connect: Network is unreachable', 2); return { out: `PING ${t} (${ip}) 56(84) bytes of data.\n` + (r === 'ok' ? Array.from({ length: n }, (_, i) => `64 bytes from ${ip}: icmp_seq=${i + 1} ttl=64 time=0.${31 + i * 7 % 20} ms\n`).join('') : '') + `\n--- ${t} ping statistics ---\n${n} packets transmitted, ${r === 'ok' ? n : 0} received, ${r === 'ok' ? 0 : 100}% packet loss`, code: r === 'ok' ? 0 : 1 }; },
@@ -205,7 +209,7 @@ export const toolCommands = {
     c.s.mode = 'psql'; c.s.role = u; c.s.buf = ''; return `psql (16.4)\nType "help" for help, \\q to quit.\n`;
   },
   pg_ctl: () => err('Use systemctl restart postgresql on this server.'),
-  ...gitCommands, ...dockerCommands, ...cloudCommands, ...kubeCommands,
+  ...gitCommands, ...dockerCommands, ...cloudCommands, ...kubeCommands, ...opsCommands,
 };
 setNames([...Object.keys(commands), ...Object.keys(toolCommands)]);
 

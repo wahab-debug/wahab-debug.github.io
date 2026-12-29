@@ -237,7 +237,7 @@ export class Shell {
     const t = this.s.host.fs.read(p);
     this.depth = (this.depth ?? 0) + 1;
     const old = this.s.pos, oldTrap = this.s.trap; this.s.pos = [p, ...args]; this.s.trap = undefined;
-    const lines = t.replace(/^#!.*\n/, '');
+    const lines = t.replace(/^#!.*\n/, '').replace(/\\\n/g, '');   // a backslash at the end of a line joins it with the next
     const strict = /^\s*set -\w*e/m.test(lines);
     let R = { out: '', err: '', all: '', code: 0 };
     this.s.code = 0;   // a new bash starts with $? = 0
@@ -320,7 +320,7 @@ export class Shell {
   // Saves a file from the editor. Returns an error string, or '' when saved.
   save(edit, text) {
     if (edit.ro) return edit.ro;
-    if (edit.kube) { try { this.w.k8s.fromYaml(yaml.parse(text)); return ''; } catch (e) { return e.message; } }
+    if (edit.kube) { try { this.w.k8s.fromYaml(yaml.parse(text)); return ''; } catch (e) { return e.message.replace('\u0001', edit.path); } }
     return this.w.hosts[edit.host].fs.write(edit.path, text, { owner: edit.user }) ?? '';
   }
   complete(line) {

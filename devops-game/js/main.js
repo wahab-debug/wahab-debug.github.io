@@ -33,7 +33,7 @@ function go(v) {
 }
 
 // ---- the office ----
-const units = () => ['web01', 'web02', 'web03', 'db01', 'lb01', 'hv01', 'ns01', 'files01', 'app01', 'ci01'].map(n => ses.w.hosts[n]).filter(h => h && (h.name !== 'web03' || !ses.w.rack || ses.w.rack.done)).map(h => ({ name: h.name, state: health(ses.w, h) }));
+const units = () => ['web01', 'web02', 'web03', 'db01', 'lb01', 'hv01', 'ns01', 'files01', 'app01', 'ci01', 'gpu01', 'bot01'].map(n => ses.w.hosts[n]).filter(h => h && (h.name !== 'web03' || !ses.w.rack || ses.w.rack.done)).map(h => ({ name: h.name, state: health(ses.w, h) }));
 const screen = () => { const m = ses.w.last, ok = m.fail < .01 && m.p95 < 1000, f = Math.round(m.fail * 100); return { title: 'Shop status', ok, big: ok ? 'All good' : m.fail >= .01 ? f + '% errors' : 'Slow', small: ok ? `${Math.round(m.legit + m.bot)} requests a second` : m.stop ? `Problem at: ${m.stop === 'web' ? 'web servers' : m.stop}` : '' }; };
 const night = () => !!ses.t.night || ses.t.id === 'night-page';
 function act(id) {
@@ -62,7 +62,7 @@ dlg.addEventListener('click', e => {
 });
 function welcome() {
   show(`<div class="pad"><p class="kick">Northbeam, an online shop</p><h2>It is your first day</h2><p>You are the new trainee in the operations team. People bring you tickets. You sit down, connect to the servers and fix the problem yourself, with real commands.</p>
-    <ul class="how"><li><b>Walk</b><span>Arrow keys or A and D, or click where you want to go.</span></li><li><b>Talk</b><span>Colleagues know things that the ticket does not say. Press E next to them, or click them.</span></li><li><b>Work</b><span>Sit at your desk for the terminal. Any fix that really works counts.</span></li><li><b>Levels</b><span>Five or more levels in each of ten stages, from Linux to on call. Every level is open, so start where you like.</span></li></ul>
+    <ul class="how"><li><b>Walk</b><span>Arrow keys or A and D, or click where you want to go.</span></li><li><b>Talk</b><span>Colleagues know things that the ticket does not say. Press E next to them, or click them.</span></li><li><b>Work</b><span>Sit at your desk for the terminal. Any fix that really works counts.</span></li><li><b>Levels</b><span>Five or more levels in each of thirteen stages, from Linux to on call. Every level is open, so start where you like.</span></li></ul>
     <div class="acts"><button type="button" class="btn primary" data-go="close">Got it</button></div></div>`, 'card'); save.seen = true; keep();
 }
 function paper(isNew) { show(`${ticketCard(ses.t)}<div class="acts pad"><button type="button" class="btn primary" data-go="desk">Go to my desk</button><button type="button" class="btn ghost" data-go="office">${isNew ? 'Ask around first' : 'Close'}</button></div>`, 'paper'); }

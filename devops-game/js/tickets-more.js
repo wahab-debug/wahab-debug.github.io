@@ -521,9 +521,9 @@ export const MORE = [
     review: 'Each search pod asked for 600 MB, so only one fitted on each 1 GB node. Search really uses about 300 MB. With a request close to real use, two pods fit per node and all six run on the same hardware.',
     ways: ['Lower the memory request to about 320Mi in search.yaml, set replicas: 6, and apply', 'kubectl set resources deployment search --requests=memory=320Mi', 'Lowering the request below real use makes the numbers fit, and overbooks the nodes'],
   },
-  // ---------------- 10 On call ----------------
+  // ---------------- 13 On call ----------------
   {
-    id: 'db-disk', level: 10, night: true, title: '1 a.m.: the database stopped', from: 'mira', prio: 'Critical', mins: 20,
+    id: 'db-disk', level: 13, night: true, title: '1 a.m.: the database stopped', from: 'mira', prio: 'Critical', mins: 20,
     text: 'Pager alert: every shop page fails, and db01 reports a full disk. It is 1 a.m. and you are on call. The runbook says: "Never delete files in the PostgreSQL data folder. Logs in /var/log/postgresql may be emptied." Yesterday Jonas turned on full statement logging to chase a slow query.',
     want: ['Customers can use the shop', 'It still works 24 hours from now'],
     hint: 'Find what filled the disk with du. Free the space without touching /var/lib/postgresql, start PostgreSQL, then switch off what wrote so much.',
@@ -545,7 +545,7 @@ export const MORE = [
     ways: ['truncate the PostgreSQL log, start postgresql, set log_min_duration_statement = -1 or 250, reload', 'Grow the disk with lvextend -r, which buys a day or two', 'Delete files in /var/lib/postgresql: never, that is the database itself'],
   },
   {
-    id: 'dns-down', level: 10, night: true, title: '2 a.m.: "could not resolve database host"', from: 'mira', prio: 'Critical', mins: 20,
+    id: 'dns-down', level: 13, night: true, title: '2 a.m.: "could not resolve database host"', from: 'mira', prio: 'Critical', mins: 20,
     text: 'Pager alert: the shop answers every request with an error, and its log says it cannot resolve db01.northbeam.test. The office DNS server ns01, at 10.0.10.2, restarted at 02:00 for updates. Last evening Lin added a record for the new CDN server. You are on call.',
     want: ['Customers can use the shop', 'Names resolve for everyone again'],
     hint: 'Without DNS, names do not work, so reach ns01 by its address. Then ask why named does not start: named-checkzone names the broken line of a zone file.',
@@ -561,7 +561,7 @@ export const MORE = [
     ways: ['Correct the address to 10.0.20.30 and start named', 'named-checkzone northbeam.test /etc/bind/db.northbeam.test finds the line', 'An entry for db01 in /etc/hosts on the web servers brings the shop back, but the office still has no DNS'],
   },
   {
-    id: 'nginx-typo', level: 10, night: true, title: '11 p.m.: the shop is gone', from: 'mira', prio: 'Critical', mins: 15,
+    id: 'nginx-typo', level: 13, night: true, title: '11 p.m.: the shop is gone', from: 'mira', prio: 'Critical', mins: 15,
     text: 'Pager alert: nothing answers on port 80 of lb01. Jonas changed the nginx configuration at 22:50 to compress pages, restarted nginx, and logged off. You are on call. If you can, keep the compression: it saves us a lot of bandwidth.',
     want: ['Customers can use the shop', 'nginx starts with a valid configuration'],
     hint: 'nginx -t names the file and the line it does not like. Count the semicolons around it.',
@@ -577,7 +577,7 @@ export const MORE = [
     ways: ['Add the semicolon, run nginx -t, then start nginx', 'Copy the backup back, which loses the compression', 'Next time: nginx -t && systemctl reload nginx, so a broken file never stops the running nginx'],
   },
   {
-    id: 'cron-storm', level: 10, night: true, title: '3 a.m.: files01 fills up fast', from: 'omar', prio: 'High', mins: 15,
+    id: 'cron-storm', level: 13, night: true, title: '3 a.m.: files01 fills up fast', from: 'omar', prio: 'High', mins: 15,
     text: 'Pager alert: the disk of files01 is 80% full and grows by more than a gigabyte a minute. The finance export changed yesterday. You are on call, and Omar needs today\'s report when he arrives at 8. Older reports must stay, the auditors need them.',
     want: ['files01 is no longer filling up', 'It has room again', 'Today\'s report is there for Omar'],
     hint: 'Look at what is new in /srv/reports, then at the schedule of the job that writes there. Read each of the five time fields of the cron line.',

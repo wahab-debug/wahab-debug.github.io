@@ -22,7 +22,8 @@ const splitTop = s => {
   if (cur.trim()) out.push(cur);
   return out;
 };
-const strip = l => l.replace(/(^|\s)#(?=([^"']*["'][^"']*["'])*[^"']*$).*$/, '$1').trimEnd();
+// Cuts a comment: a # at the start or after a space, outside quotes. Quotes only count where a value can start.
+const strip = l => { let q = ''; for (let i = 0; i < l.length; i++) { const c = l[i]; if (q) { if (c === q) q = ''; continue; } if ((c === '"' || c === "'") && (i === 0 || /[\s:\[{,-]/.test(l[i - 1]))) { q = c; continue; } if (c === '#' && (i === 0 || /\s/.test(l[i - 1]))) return l.slice(0, i).trimEnd(); } return l.trimEnd(); };
 const KEY = /^("[^"]*"|'[^']*'|[^\s"'[{][^:]*?):(?:\s+(.*))?$/;
 
 export function parse(text) {

@@ -16,7 +16,7 @@ function canUseDocker(h, user, groups, sock = h.fs.get(SOCK)) {
 const freshSock = () => file('', { o: 'root', g: 'docker', m: '660', size: 0 });
 
 // ---- ci01, the build agent. Pipelines send their jobs to the agent service, which runs as builder.
-function ci01(w, o = {}) {
+export function ci01(w, o = {}) {
   const h = w.add('ci01', '10.0.20.41', { port: 9, disk: o.disk ?? 40 * G, mounts: o.mounts, users: { ops: ['ops', 'adm', 'sudo', 'docker'], builder: o.builderGroups ?? ['builder', 'docker'] } });
   Object.assign(w.switch.ports[9], { vlan: 20, desc: 'ci01' }); w.hosts.ws01.fs.get('/etc/hosts').data += '10.0.20.41 ci01\n';
   h.fs.put('/var/run', dir()); h.fs.put(SOCK, freshSock());
@@ -119,9 +119,9 @@ export const PLUS = [
     review: 'Docker builds layer by layer and reuses a layer only while nothing before it changed. COPY . . changed with every edit, so npm ci ran every time. Copying the package files first keeps the install cached. Then .dockerignore must keep the laptop\'s node_modules out, or COPY . . overwrites the clean install.',
     ways: ['COPY package.json package-lock.json ./, RUN npm ci, then COPY . ., with node_modules and .git in .dockerignore', 'COPY package*.json ./ first, and copy only src after the install', 'Building without npm ci is fast and gives an image that cannot start'],
   },
-  // ---------------- 10 On call ----------------
+  // ---------------- 13 On call ----------------
   {
-    id: 'tmp-full', level: 10, night: true, title: '4 a.m.: no build can start on ci01', from: 'mira', prio: 'High', mins: 20,
+    id: 'tmp-full', level: 13, night: true, title: '4 a.m.: no build can start on ci01', from: 'mira', prio: 'High', mins: 20,
     text: 'Pager alert: every pipeline job on ci01 fails with "no space left on device", and the release for the morning is waiting. It is 4 a.m. and you are on call. ci01 also runs the nightly backup check, which has been red all week. That part is known.',
     want: ['ci01 has free disk space again', 'A failed backup check no longer leaves files behind', 'The backup check still checks the backup'],
     hint: 'du -sh /tmp/* shows what is big. Then read the backup check script: with set -e it stops at the first failed command, and the line that cleans up never runs. trap \'...\' EXIT runs a command however a script ends.',

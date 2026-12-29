@@ -4,6 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Session } from '../js/game.js';
 import { TICKETS, LEVELS } from '../js/tickets.js';
+import { RELEASES } from '../js/tickets-release.js';
+import { E2E } from '../js/tickets-e2e.js';
+import { AI } from '../js/tickets-ai.js';
 import { MORE } from '../js/tickets-more.js';
 import { PLUS } from '../js/tickets-plus.js';
 
@@ -203,7 +206,7 @@ export const SOLVE = {
 };
 
 test('every stage has at least five tickets', () => { for (const l of LEVELS) assert.ok(TICKETS.filter(t => t.level === l.n).length >= 5, `stage ${l.n} ${l.name}`); });
-test('every new ticket has at least two tested solutions', () => { for (const t of MORE) assert.ok((SOLVE[t.id] ?? []).length >= 2, t.id); assert.equal(TICKETS.length, 14 + MORE.length + PLUS.length, 'tickets.test.js solves the first 14, plus.test.js the build server tickets'); });
+test('every new ticket has at least two tested solutions', () => { for (const t of MORE) assert.ok((SOLVE[t.id] ?? []).length >= 2, t.id); assert.equal(TICKETS.length, 14 + MORE.length + PLUS.length + RELEASES.length + E2E.length + AI.length, 'tickets.test.js solves the first 14, plus.test.js the build server tickets, new.test.js the newest stages'); });
 test('ticket ids are unique', () => assert.equal(new Set(TICKETS.map(t => t.id)).size, TICKETS.length));
 for (const t of MORE) {
   test(`${t.id} starts unsolved`, () => { const s = new Session(t.id); s.w.advance(30); assert.equal(s.judge().solved, false); });

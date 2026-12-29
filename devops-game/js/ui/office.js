@@ -3,13 +3,13 @@ import * as A from './art.js';
 import { PEOPLE } from '../tickets.js';
 
 const H = 720, FLOOR = 566, WORLD = 2970, INK = A.INK;
-const DESKS = { sara: 640, omar: 965, jonas: 1690, mira: 2010, lin: 2475 };
+const DESKS = { sara: 640, omar: 965, jonas: 1690, mira: 2010, lin: 2450 };
 export const SPOTS = [
-  { id: 'board', x: 250, label: 'Ticket board' },
+  { id: 'board', x: 250, label: 'See all levels' },
   { id: 'sara', x: DESKS.sara, label: 'Talk to Sara' }, { id: 'omar', x: DESKS.omar, label: 'Talk to Omar' },
   { id: 'desk', x: 1325, label: 'Sit down and work' },
   { id: 'jonas', x: DESKS.jonas, label: 'Talk to Jonas' }, { id: 'mira', x: DESKS.mira, label: 'Talk to Mira' },
-  { id: 'lin', x: DESKS.lin, label: 'Talk to Lin' }, { id: 'rack', x: 2775, label: 'Look at the rack' },
+  { id: 'lin', x: DESKS.lin, label: 'Talk to Lin' }, { id: 'rack', x: 2790, label: 'Look at the rack' },
 ];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -115,14 +115,48 @@ export class Office {
   }
   coffee(x) { return `<g transform="translate(${x} ${FLOOR + 14})">${A.box(-70, -120, 150, 120, '#e8715f', 8)}${A.box(-78, -134, 166, 18, '#fff4ec', 6)}<path d="M4-112V-8" stroke="${INK}" stroke-width="4"/>${A.box(-44, -226, 82, 92, '#4b3a66', 8)}${A.box(-30, -186, 54, 52, '#2f2345', 5)}${A.box(-14, -160, 24, 26, '#fff', 4)}<circle cx="-22" cy="-207" r="6" fill="#7bd8b0"/><circle cx="-2" cy="-207" r="6" fill="#ffd84d"/></g>`; }
   whiteboard(x) { return `<g transform="translate(${x + 130} 0)">${A.box(-120, 150, 250, 165, '#fffaf5', 8)}<g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-90 190h52v34h-52Z" stroke="#5b8def"/><path d="M-34 208h42m-10-9 11 9-11 9" stroke="${INK}"/><path d="M16 190h52v34H16Z" stroke="#3fb6a8"/><path d="M42 230v24m-9-10 9 11 9-11" stroke="${INK}"/><path d="M14 262q28-14 56 0v26q-28 12-56 0Z" stroke="#ff7f6a"/><path d="M-94 262h64M-94 280h44" stroke="#cdb8f5"/></g></g>`; }
+  // The server room: a cool, tidy machine room with three cabinets. The middle one holds the servers of this ticket.
   server(person) {
-    const u = this.k.units(), rack = (x, list) => `<g transform="translate(${x} 0)">${A.box(-92, 150, 184, FLOOR - 128, '#3a2d5c', 8)}${A.box(-78, 166, 156, FLOOR - 166, '#221740', 5)}${list.map((n, i) => n ? A.unit(-72, 176 + i * 40, 144, n.name, n.state) : `<rect x="-72" y="${176 + i * 40}" width="144" height="34" rx="5" fill="none" stroke="#4a3b74" stroke-width="3" stroke-dasharray="7 7"/>`).join('')}</g>`;
-    const slots = Array.from({ length: 9 }, (_, i) => u[i]);
-    return `<g><rect x="2290" y="-10" width="1200" height="${FLOOR + 12}" fill="#353a76"/><path d="M2290 90H3400M2290 ${FLOOR - 90}H3400" stroke="#2a2d60" stroke-width="6"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${2350 + i * 62} 0V${FLOOR}" stroke="#2a2d60" stroke-width="4" opacity=".6"/>`).join('')}
-      <rect x="2290" y="${FLOOR}" width="1200" height="200" fill="#5a60a3"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${2354 + i * 86} ${FLOOR + 3}l-60 160" stroke="#474c8a" stroke-width="4"/>`).join('')}<path d="M2290 ${FLOOR + 62}H3400" stroke="#474c8a" stroke-width="4"/><path d="M2290 ${FLOOR}H3400" stroke="${INK}" stroke-width="6"/>
-      <g transform="translate(2470 0)"><path d="M-180 60H960" stroke="${INK}" stroke-width="25"/><path d="M-180 60H960" stroke="#8b92d6" stroke-width="15"/>${['#ff7f6a', '#ffd84d', '#7bd8b0'].map((c, i) => `<path d="M${210 + i * 26} 68q0 50 ${20 + i * 6} 82" fill="none" stroke="${INK}" stroke-width="13"/><path d="M${210 + i * 26} 68q0 50 ${20 + i * 6} 82" fill="none" stroke="${c}" stroke-width="6"/>`).join('')}</g>
-      <g transform="translate(2255 0)">${A.box(-28, -20, 56, FLOOR + 22, '#fff4ec', 4)}<g>${A.box(-24, 214, 48, FLOOR - 214, '#8fd3e6', 4)}<path d="M-12 ${FLOOR - 170}v40" stroke="${INK}" stroke-width="7" stroke-linecap="round"/></g>${A.box(-78, 140, 156, 46, '#ffd84d', 8)}<text y="170" text-anchor="middle" class="sign">Server room</text></g>
+    const u = this.k.units(), sc = this.k.screen(), night = this.k.night(), F = FLOOR, T = 150;
+    const wall = '#1d2240', seam = '#262c52', tray = '#7a83b8';
+    // A cabinet: frame, rails, a label plate on top, a glass door highlight and feet.
+    const cab = (x, w, label, body) => `<g transform="translate(${x} 0)">
+      <rect x="${-w / 2 - 6}" y="${T - 16}" width="${w + 12}" height="${F - T + 16}" rx="7" fill="#12152b" stroke="${INK}" stroke-width="5"/>
+      <rect x="${-w / 2}" y="${T}" width="${w}" height="${F - T - 8}" rx="3" fill="#0a0c1c"/>
+      ${[-w / 2 + 4, w / 2 - 8].map(rx => `<rect x="${rx}" y="${T + 4}" width="4" height="${F - T - 16}" fill="#262a47"/>${Array.from({ length: 16 }, (_, i) => `<rect x="${rx + 1}" y="${T + 10 + i * 24}" width="2" height="4" fill="#0a0c1c"/>`).join('')}`).join('')}
+      <rect x="${-(label.length * 4.6 + 10)}" y="${T - 36}" width="${label.length * 9.2 + 20}" height="24" rx="4" fill="#e9ecff" stroke="${INK}" stroke-width="3"/><text y="${T - 19}" text-anchor="middle" class="plate">${label}</text>
+      ${body}
+      <path d="M${-w / 2 + 10} ${T + 6}L${-w / 2 + 46} ${T + 6}L${-w / 2 + 10} ${T + 120}Z" fill="#ffffff" opacity=".05" pointer-events="none"/>
+      <rect x="${-w / 2 - 2}" y="${F - 8}" width="14" height="10" fill="${INK}"/><rect x="${w / 2 - 12}" y="${F - 8}" width="14" height="10" fill="${INK}"/></g>`;
+    const blank = (x, y, w, h = 34) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#1b1f38" stroke="#262b4a" stroke-width="2"/>${Array.from({ length: Math.floor(w / 12) - 1 }, (_, i) => `<circle cx="${x + 10 + i * 12}" cy="${y + h / 2}" r="1.6" fill="#2f3556"/>`).join('')}`;
+    const lit = [1, 2, 3, 5, 6, 7, 10, 11, 12, 18];
+    const sw = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="44" rx="4" fill="#2c4f8a" stroke="${INK}" stroke-width="3"/><text x="${x + 8}" y="${y + 16}" class="tag sm">sw01</text>${Array.from({ length: 24 }, (_, i) => { const px = x + 8 + Math.floor(i / 2) * ((w - 16) / 12), py = y + (i % 2 ? 31 : 21); return `<rect x="${px}" y="${py}" width="${(w - 16) / 12 - 2}" height="8" rx="1" fill="#0e1326"/>${lit.includes(i + 1) ? `<rect class="act" style="animation-delay:-${(i * .29) % 1.1}s" x="${px + 1}" y="${py - 3}" width="3" height="2" fill="#7bd8b0"/>` : ''}`; }).join('')}`;
+    const patch = (x, y, w, cols) => `<rect x="${x}" y="${y}" width="${w}" height="26" rx="3" fill="#2a2e4c" stroke="${INK}" stroke-width="3"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${x + 8 + i * ((w - 16) / 12)}" y="${y + 9}" width="${(w - 16) / 12 - 3}" height="8" rx="1" fill="#0e1326"/>`).join('')}${cols.map((c, i) => `<path d="M${x + 12 + i * 17} ${y + 22}q4 18 ${12 + i * 3} 26" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`).join('')}`;
+    const ups = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#2a2e4c" stroke="${INK}" stroke-width="3"/><rect x="${x + 10}" y="${y + 10}" width="${w - 20}" height="28" rx="3" fill="#0b2a2a" stroke="#152f3a" stroke-width="2"/><text x="${x + 16}" y="${y + 29}" class="lcd">UPS 100%</text>${[0, 1, 2, 3, 4].map(i => `<rect x="${x + 12 + i * ((w - 24) / 5)}" y="${y + 48}" width="${(w - 24) / 5 - 4}" height="8" rx="1" fill="#7bd8b0"/>`).join('')}`;
+    const slots = Array.from({ length: 9 }, (_, i) => u[i]), W2 = 156;
+    const compute = slots.map((n, i) => n ? A.unit(-W2 / 2 + 6, T + 10 + i * 40, W2 - 12, n.name, n.state) : blank(-W2 / 2 + 6, T + 10 + i * 40, W2 - 12)).join('');
+    const hot = slots.filter(n => n && n.state !== 'ok' && n.state !== 'off').length;
+    return `<g class="sroom">
+      <rect x="2290" y="-10" width="1200" height="${F + 12}" fill="${wall}"/><rect x="2290" y="-10" width="1200" height="78" fill="#151935"/>
+      ${Array.from({ length: 10 }, (_, i) => `<path d="M${2370 + i * 120} 68V${F}" stroke="${seam}" stroke-width="3"/>`).join('')}<path d="M2290 ${F - 120}H3400" stroke="${seam}" stroke-width="3"/>
+      ${[2420, 2640, 2860].map(x => `<rect x="${x - 70}" y="62" width="140" height="8" rx="4" fill="${night ? '#8aa0d8' : '#e6f1ff'}"/><path d="M${x - 66} 70L${x - 150} ${F}H${x + 150}L${x + 66} 70Z" fill="#cfe6ff" opacity="${night ? '.035' : '.05'}" pointer-events="none"/>`).join('')}
+      <g><path d="M2300 104H3400M2300 126H3400" stroke="${INK}" stroke-width="9"/><path d="M2300 104H3400M2300 126H3400" stroke="${tray}" stroke-width="4"/>${Array.from({ length: 44 }, (_, i) => `<path d="M${2310 + i * 26} 104V126" stroke="${tray}" stroke-width="3"/>`).join('')}
+        ${[['#5b8def', 0], ['#7bd8b0', 7], ['#ffd84d', 14]].map(([c, d]) => `<path d="M2300 ${112 + d / 3}H3400" stroke="${c}" stroke-width="4" opacity=".9"/>`).join('')}
+        ${[[2610, '#5b8def'], [2626, '#7bd8b0'], [2770, '#5b8def'], [2786, '#ffd84d'], [2802, '#7bd8b0']].map(([x, c]) => `<path d="M${x} 126V${T - 16}" stroke="${INK}" stroke-width="9"/><path d="M${x} 126V${T - 16}" stroke="${c}" stroke-width="4"/>`).join('')}</g>
+      <g transform="translate(2450 0)">${A.box(-120, 158, 240, 132, '#0d1024', 10)}<rect x="-108" y="170" width="216" height="108" rx="5" fill="#141938"/>
+        <text x="-96" y="190" class="tag sm">NOC · 21.4 °C · 45% RH</text><circle cx="94" cy="186" r="6" fill="${sc.ok ? '#7bd8b0' : '#ff7f6a'}" class="${sc.ok ? '' : 'led bad'}"/>
+        <path d="${sc.ok ? 'M-96 238l22-6 20 4 22-14 20 8 22-10 20 6 22-8 22 4 20-6' : 'M-96 240l22-4 20 2 22-30 20 26 22-36 20 30 22-22 22 18 20-10'}" fill="none" stroke="${sc.ok ? '#7bd8b0' : '#ff7f6a'}" stroke-width="3" stroke-linejoin="round"/>
+        ${[0, 1, 2].map(i => `<rect x="${-96 + i * 66}" y="252" width="58" height="16" rx="3" fill="${i === 1 && hot ? '#ff7f6a55' : '#7bd8b033'}"/><rect x="${-92 + i * 66}" y="258" width="${[40, 28, 34][i]}" height="4" rx="2" fill="${i === 1 && hot ? '#ff7f6a' : '#7bd8b0'}"/>`).join('')}</g>
+      <rect x="2290" y="${F}" width="1200" height="200" fill="#2a3058"/>
+      ${Array.from({ length: 18 }, (_, i) => `<path d="M${2300 + i * 72} ${F + 3}l-38 160" stroke="#222849" stroke-width="3"/>`).join('')}<path d="M2290 ${F + 54}H3400M2290 ${F + 118}H3400" stroke="#222849" stroke-width="3"/>
+      ${[2632, 2704, 2776, 2848, 2920].map(x => `<g transform="translate(${x} ${F + 6})"><path d="M0 0H70L58 46H-12Z" fill="#323a6a"/>${Array.from({ length: 4 }, (_, r) => Array.from({ length: 7 }, (_, c) => `<circle cx="${4 + c * 9 - r * 2.6}" cy="${8 + r * 10}" r="1.8" fill="#1b2042"/>`).join('')).join('')}</g>`).join('')}
+      <path d="M2580 ${F}L2540 ${F + 150}H3000L2990 ${F}Z" fill="#7fd9ea" opacity=".05" pointer-events="none"/><path d="M2290 ${F}H3400" stroke="${INK}" stroke-width="6"/>
+      <g transform="translate(2255 0)">${A.box(-30, 112, 60, F - 110, '#c4cae6', 4)}<rect x="-22" y="122" width="44" height="${F - 132}" rx="3" fill="#aab2d6"/><rect x="-14" y="150" width="28" height="44" rx="3" fill="#8fd3e6" stroke="${INK}" stroke-width="3"/><path d="M-12 ${F - 210}v44" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+        <g transform="translate(44 300)">${A.box(-12, 0, 24, 38, '#262a47', 5)}<circle cy="12" r="4" fill="#7bd8b0"/><rect x="-7" y="22" width="14" height="8" rx="2" fill="#11142a"/></g>
+        ${A.box(-90, 40, 180, 56, '#ffd84d', 8)}<text y="66" text-anchor="middle" class="sign">Server room</text><text y="86" text-anchor="middle" class="plate sm">Staff with a badge only</text></g>
       ${person('lin', A.desk(210, '#aeb4ea', '#6d74c0') + A.laptop(-50, '#cfe0ff') + A.mug(66, '#7fd9ea'))}
-      <g class="spot" data-spot="rack" tabindex="0" role="button" aria-label="Look at the rack">${rack(2775, slots)}</g></g>`;
+      ${cab(2630, 120, 'R01 NET', patch(-52, T + 12, 104, ['#5b8def', '#7bd8b0', '#5b8def', '#ffd84d']) + sw(-52, T + 52, 104) + patch(-52, T + 110, 104, ['#7bd8b0', '#5b8def']) + `<rect x="-52" y="${T + 150}" width="104" height="34" rx="4" fill="#5a2b3d" stroke="${INK}" stroke-width="3"/><text x="-44" y="${T + 172}" class="tag sm">fw01</text><circle class="led ok" cx="40" cy="${T + 167}" r="5" fill="#6fe3b0" stroke="${INK}" stroke-width="2.5"/>` + [T + 196, T + 236, T + 276, T + 316, T + 356].map(y => blank(-52, y, 104)).join(''))}
+      <g class="spot" data-spot="rack" tabindex="0" role="button" aria-label="Look at the rack">${cab(2790, W2, 'R02 SERVERS', compute)}</g>
+      ${cab(2945, 110, 'R03 POWER', ups(-48, T + 12, 96, 66) + ups(-48, T + 86, 96, 66) + [T + 162, T + 202, T + 242, T + 282, T + 322, T + 362].map(y => blank(-48, y, 96)).join(''))}</g>`;
   }
 }

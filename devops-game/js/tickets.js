@@ -5,6 +5,8 @@ import { Repo } from './sim/git.js';
 import { Docker } from './sim/docker.js';
 import { Cloud } from './sim/cloud.js';
 import { Kube } from './sim/k8s.js';
+import { pct, goal, shopGoal, web, fill, debugLog, survives } from './kit.js';
+import { MORE } from './tickets-more.js';
 
 export const LEVELS = [
   { n: 1, name: 'Linux', job: 'Trainee' }, { n: 2, name: 'Networking', job: 'Support technician' }, { n: 3, name: 'On-prem', job: 'Junior sysadmin' },
@@ -14,19 +16,7 @@ export const LEVELS = [
 export const PEOPLE = {
   sara: { name: 'Sara', role: 'Sales' }, jonas: { name: 'Jonas', role: 'Developer' }, mira: { name: 'Mira', role: 'Your team lead' }, omar: { name: 'Omar', role: 'Finance' }, lin: { name: 'Lin', role: 'Network team' },
 };
-const pct = x => (x * 100).toFixed(x < .1 ? 1 : 0) + '%';
-const goal = (ok, label, fail) => ({ ok: !!ok, label, fail });
-const shopGoal = (w, m = w.measure()) => goal(m.fail < .01 && m.p95 < 1000, 'Customers can use the shop', m.fail >= .01 ? `${pct(m.fail)} of customer requests still fail` : `Pages still take ${(m.p95 / 1000).toFixed(1)} seconds for the slowest customers`);
-const web = (w, n) => w.hosts[n];
-function fill(h, path = '/var/log/shop/shop.log') { const f = h.fs.get(path); f.size = 0; f.size = h.fs.free(h.fs.mountOf(path)); }
-function debugLog(w, h) {
-  h.fs.get('/etc/shop/shop.env').data = h.fs.get('/etc/shop/shop.env').data.replace('LOG_LEVEL=info', 'LOG_LEVEL=debug');
-  h.shop.level = 'debug';
-  h.fs.get('/var/log/shop/shop.log').data = Array.from({ length: 40 }, (_, i) => `${w.stamp(w.time - 400 + i * 9)} DEBUG ${['cache lookup key=product:' + (400 + i), 'session read id=8f' + i + 'c', 'template render name=home ms=2', 'sql bind $1=shoes'][i % 4]}`).join('\n') + '\n';
-}
-const survives = (w, h) => { const u = h.units.shop; return u.active && u.enabled; };
-
-export const TICKETS = [
+const BASE = [
   {
     id: 'disk-full', level: 1, title: 'The shop is down', from: 'sara', prio: 'Critical', mins: 15,
     text: 'Customers are calling me. The shop shows an error page since a few minutes ago. I need it back, and I need it to stay up: we have a newsletter going out tonight.',
@@ -225,3 +215,6 @@ export const TICKETS = [
     ways: ['Take web02 out of the pool to stop the errors, then repair it calmly', 'Repair web02 directly: empty the log, lower the log level, restart', 'Raise the workers on web01 so it can carry the load alone for a while', 'Afterwards, a disk alert would have warned you hours earlier'],
   },
 ];
+
+// A stage lists its tickets in the order they are written, unless a ticket asks for an earlier place with pos.
+export const TICKETS = LEVELS.flatMap(l => [...BASE, ...MORE].filter(t => t.level === l.n).map((t, i) => [t.pos ?? 50 + i, t]).sort((a, b) => a[0] - b[0]).map(x => x[1]));

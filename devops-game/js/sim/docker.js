@@ -27,10 +27,10 @@ export class Docker {
     c.logs = c.logs.slice(-60);
   }
   tick() { for (const c of this.containers) { if (c.restarting && !c.running) { c.running = true; this.probe(c); } else if (c.running && c.im.run && !(this.w.time % 7 > 5)) { const e = c.im.run({ ...c.im.env, ...c.env }, c, this); if (e?.fail) this.probe(c); } } }
-  boot() { for (const c of this.containers) { const was = c.running || c.restarting; c.running = false; if (/^(always|unless-stopped)$/.test(c.restart) && (was || c.restart === 'always') && !c.stopped) this.start(c); } }
+  boot() { for (const c of this.containers) { const was = c.running || c.restarting || c.wasUp; delete c.wasUp; c.running = false; if (/^(always|unless-stopped)$/.test(c.restart) && (was || c.restart === 'always') && !c.stopped) this.start(c); } }
   http(port) { const c = this.containers.find(c => c.running && c.ports.some(p => p[0] === port)); if (!c) return null; const cp = c.ports.find(p => p[0] === port)[1]; if (c.listen !== cp) return { reset: true }; return { code: 200, body: c.im.body ?? 'ok', server: c.name }; }
 }
-const state = (w, c) => { const a = Math.max(1, Math.round(w.time - c.startAt)); const t = a < 60 ? a + ' seconds' : Math.round(a / 60) + ' minutes'; return c.restarting ? `Restarting (${c.exit}) 2 seconds ago` : c.running ? 'Up ' + t : c.startAt ? `Exited (${c.exit}) ${t} ago` : 'Created'; };
+const state = (w, c) => { const a = Math.max(1, Math.round(w.time - c.startAt)); const t = a < 60 ? a + ' seconds' : a < 3600 ? Math.round(a / 60) + ' minutes' : a < 172800 ? Math.round(a / 3600) + ' hours' : Math.round(a / 86400) + ' days'; return c.restarting ? `Restarting (${c.exit}) 2 seconds ago` : c.running ? 'Up ' + t : c.startAt ? `Exited (${c.exit}) ${t} ago` : 'Created'; };
 const pport = s => { const m = /^(?:[\d.]+:)?(\d+):(\d+)(?:\/tcp)?$/.exec(String(s)); return m && [+m[1], +m[2]]; };
 
 function compose(c, D, a) {
@@ -49,7 +49,7 @@ function compose(c, D, a) {
   return { out: '', err: e, code: /Error/.test(e) ? 1 : 0 };
 }
 function docker(c) {
-  const D = c.h.docker; if (!D) return err('docker: command not found', 127); if (!c.root && !c.sh.groups().includes('docker')) return err('permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock');
+  const D = c.h.docker; if (!D) return err('docker: command not found', 127); if (c.h.units.docker && !c.h.units.docker.active) return err('Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'); if (!c.root && !c.sh.groups().includes('docker')) return err('permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock');
   let [v, ...a] = c.args; if (v === 'container') v = a.shift(); if (v === 'compose') return compose(c, D, a); if (v === 'image' && a[0] === 'ls') v = 'images';
   const each = f => { let out = '', e = ''; for (const n of o._) { const x = D.get(n); if (!x) { e += `Error response from daemon: No such container: ${n}\n`; continue; } const r = f(x); if (r) e += r + '\n'; else out += n + '\n'; } return { out, err: e, code: e ? 1 : 0 }; };
   const o = opt(a, v === 'run' || v === 'create' ? 'p e name network restart v env publish net env-file h m memory' : v === 'logs' ? 'n tail' : /^(ps|ls|images|inspect)$/.test(v) ? 'f format' : 't time');

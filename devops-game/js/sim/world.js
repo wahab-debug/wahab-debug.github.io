@@ -135,10 +135,12 @@ export class Host {
     if (err) { u.active = false; u.failed = true; this.say(name, err); this.say('systemd', `${name}.service: Failed with result 'exit-code'.`); return err; }
     Object.assign(u, { active: true, failed: false, since: this.w.time, pid: u.pid + 211 });
     this.say('systemd', `Started ${name}.service - ${u.desc}.`);
+    if (name === 'docker') this.docker?.boot();
   }
   stop(name) {
     const u = this.units[name];
     if (u.active) this.say('systemd', `Stopped ${name}.service - ${u.desc}.`);
+    if (name === 'docker' && u.active) for (const c of this.docker?.containers ?? []) { if (c.running || c.restarting) c.wasUp = true; c.running = c.restarting = false; }
     u.active = u.failed = false;
     this.fs.held = this.fs.held.filter(h => h.by !== name);
   }
@@ -153,7 +155,7 @@ export class Host {
     if (this.fs.raw('/var/run/reboot-required')) this.fs.remove('/var/run/reboot-required');
     this.fs.raw('/tmp').c = {};
     for (const u of Object.values(this.units)) { u.active = false; u.failed = false; if (u.enabled) this.start(u.name); }
-    this.docker?.boot(); this.onBoot?.();
+    if (!this.units.docker) this.docker?.boot(); this.onBoot?.();
   }
 }
 
@@ -261,7 +263,7 @@ export class World {
       while (/^(\d+|IN)$/i.test(f[0] ?? '')) f.shift();
       const [type, val] = f;
       if (/^A$/i.test(type)) {
-        if (!/^\d+(\.\d+){3}$/.test(val ?? '')) return { err: `db.${DOMAIN}:${i + 1}: near '${val}': bad dotted quad` };
+        if (!/^\d+(\.\d+){3}$/.test(val ?? '') || val.split('.').some(x => +x > 255)) return { err: `db.${DOMAIN}:${i + 1}: near '${val}': bad dotted quad` };
         (recs[name.replace('.' + DOMAIN + '.', '').toLowerCase()] ??= []).push({ type: 'A', val });
       } else if (/^CNAME$/i.test(type)) recs[name.replace('.' + DOMAIN + '.', '').toLowerCase()] = [{ type: 'CNAME', val: val.replace('.' + DOMAIN + '.', '') }];
       else if (!/^(SOA|NS|MX|TXT|AAAA)$/i.test(type ?? '')) return { err: `db.${DOMAIN}:${i + 1}: unknown RR type '${type}'` };
@@ -411,7 +413,7 @@ export class World {
     const worst = Math.max(0, ...Object.values(res.hosts).map(h => h.rho));
     res.stop = res.fail < .01 && res.p95 < 1000 ? '' : lostLegit > legit * .01 ? 'lb01' : dbLoss > 0 || qRho > .85 ? 'db01' : 'web';
     res.why = !res.stop ? '' : res.stop === 'lb01' ? 'lb01 turns some customers away' : Object.values(res.hosts).find(h => h.err)?.err
-      ?? (conns > db.pg.max - 5 ? 'the database is out of connections' : res.stop === 'db01' ? 'the database cannot keep up' : worst > .8 ? 'the shop servers are out of free workers' : 'the shop answers slowly');
+      ?? (conns > db.pg.max - 5 ? 'the database is out of connections' : res.stop === 'db01' ? 'the database cannot keep up' : worst > .8 ? (Object.values(res.hosts).some(h => h.cpu >= .99) ? 'the shop servers are out of CPU' : 'the shop servers are out of free workers') : 'the shop answers slowly');
     res.code = res.fail > .5 ? (Object.values(res.hosts).some(h => h.err) ? 500 : 504) : 200;
     return res;
   }

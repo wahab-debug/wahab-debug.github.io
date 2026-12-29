@@ -12,7 +12,7 @@ function ios(line, s, sh) {
   if (a[0] === 'end' || (short(a[0], 'exit', 2) && s.ios !== 'exec')) { s.ios = s.ios === 'if' && a[0] !== 'end' ? 'conf' : 'exec'; return ''; }
   if (s.ios === 'exec') {
     if (short(a[0], 'exit', 2) || short(a[0], 'quit', 1) || a[0] === 'logout') { sh.stack.pop(); return 'Connection to sw01 closed.'; }
-    if (short(a[0], 'enable', 2) || /^(wr|write|copy)/.test(a[0]) || short(a[0], 'terminal', 4)) return a[0][0] === 'w' || a[0] === 'copy' ? '[OK]' : '';
+    if (short(a[0], 'enable', 2) || /^(wr|write|copy)/.test(a[0]) || short(a[0], 'terminal', 4)) { if (a[0][0] === 'w' || a[0] === 'copy') { sh.w.switch.saved = JSON.stringify(P); return '[OK]'; } return ''; }
     if (short(a[0], 'configure', 4)) { s.ios = 'conf'; return 'Enter configuration commands, one per line. End with "end".'; }
     if (short(a[0], 'show', 2)) {
       const on = n => Object.values(sh.w.hosts).find(h => h.port === +n && (h.on || h.upAt));

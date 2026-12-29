@@ -38,7 +38,7 @@ function systemctl(c) {
       if (verb === 'stop') { h.stop(n); continue; }
       if (verb.startsWith('reload') && !/^(nginx|named|ssh|postgresql)$/.test(n) && verb === 'reload') { e += `Failed to reload ${n}.service: Job type reload is not applicable for unit ${n}.service.\n`; code = 1; continue; }
       if (verb === 'start' && u.active) continue;
-      if (verb.startsWith('reload') && u.active) { const x = n === 'postgresql' ? null : u.check?.(); if (x) { h.say(n, x); e += `Job for ${n}.service failed. The old configuration is still running.\nSee "journalctl -u ${n}" for details.\n`; code = 1; } else h.say('systemd', `Reloaded ${n}.service - ${u.desc}.`); continue; }
+      if (verb.startsWith('reload') && u.active) { const x = n === 'postgresql' ? u.reload?.() : u.check?.(); if (x) { h.say(n, x); e += `Job for ${n}.service failed. The old configuration is still running.\nSee "journalctl -u ${n}" for details.\n`; code = 1; } else h.say('systemd', `Reloaded ${n}.service - ${u.desc}.`); continue; }
       if (verb !== 'start' && u.active) h.stop(n);
       if (h.start(n)) { e += `Job for ${n}.service failed because the control process exited with error code.\nSee "systemctl status ${n}.service" and "journalctl -xeu ${n}.service" for details.\n`; code = 1; }
     } else return err(`Unknown command verb '${verb}'.`);
@@ -161,10 +161,10 @@ function virsh(c) {
   if (!c.root) return err("error: failed to connect to the hypervisor\nerror: authentication unavailable: no polkit agent available. Try sudo.");
   const o = opt(c.args), [v = 'list', name, n] = o._, W = c.w, h = W.hosts[name];
   if (v === 'list') return table([[' Id', 'Name', 'State', 'vCPU', 'Memory'], ...W.vms.map((k, i) => [' ' + (W.hosts[k].on || W.hosts[k].upAt ? i + 1 : '-'), k, W.hosts[k].on || W.hosts[k].upAt ? 'running' : 'shut off', W.hosts[k].cores, W.hosts[k].mem + ' GiB']).filter(r => o.all || r[2] === 'running')]);
-  if (v === 'nodeinfo') return `CPU(s):              ${c.h.cores}\nIn use by VMs:       ${W.vms.reduce((a, k) => a + W.hosts[k].cores, 0)}\nMemory size:         ${c.h.mem} GiB`;
+  if (v === 'nodeinfo') return `CPU(s):              ${c.h.cores}\nIn use by VMs:       ${W.vms.filter(k => W.hosts[k].on || W.hosts[k].upAt).reduce((a, k) => a + W.hosts[k].cores, 0)} (running machines only)\nMemory size:         ${c.h.mem} GiB`;
   if (!W.vms.includes(name)) return err(`error: failed to get domain '${name ?? ''}'`);
   if (v === 'dominfo') return `Name:           ${name}\nState:          ${h.on ? 'running' : 'shut off'}\nCPU(s):         ${h.cores}\nMax CPU(s):     16\nUsed memory:    ${h.mem} GiB`;
-  if (v === 'setvcpus') { const k = +(o.count ?? n), used = W.vms.reduce((a, x) => a + W.hosts[x].cores, 0) - h.cores; if (!k || k > 16) return err('error: invalid argument: requested vcpus must be between 1 and 16'); if (used + k > c.h.cores) return err(`error: hv01 has ${c.h.cores} CPUs and ${used} are used by other machines`); if (!o.live && o.config) { h.coresNext = k; return 'Takes effect after the machine restarts.'; } h.cores = k; return ''; }
+  if (v === 'setvcpus') { const k = +(o.count ?? n), used = W.vms.filter(x => x !== name && (W.hosts[x].on || W.hosts[x].upAt)).reduce((a, x) => a + W.hosts[x].cores, 0); if (!k || k > 16) return err('error: invalid argument: requested vcpus must be between 1 and 16'); if (used + k > c.h.cores) return err(`error: hv01 has ${c.h.cores} CPUs and ${used} are used by other machines`); if (!o.live && o.config) { h.coresNext = k; return 'Takes effect after the machine restarts.'; } h.cores = k; return ''; }
   if (v === 'setmem') { h.mem = Math.min(64, parseInt(n) >= 1e5 ? parseInt(n) / 1048576 : parseInt(n)) || h.mem; return ''; }
   if (v === 'reboot') { h.reboot(); return `Domain '${name}' is being rebooted`; }
   if (v === 'shutdown' || v === 'destroy') { h.on = false; delete h.upAt; return `Domain '${name}' ${v === 'destroy' ? 'destroyed' : 'is being shutdown'}`; }
@@ -232,7 +232,7 @@ function one(w, q, role) {
   if ((x = /^drop index (?:concurrently )?(?:if exists )?(\w+)/.exec(l))) { const i = pg.indexes.findIndex(i => i.name === x[1]); if (i < 0) return E(`index "${x[1]}" does not exist`); pg.indexes.splice(i, 1); return 'DROP INDEX\n'; }
   if (/^show max_connections/.test(l)) return tab(['max_connections'], [[pg.max]]);
   if ((x = /^alter system set max_connections (?:=|to) ?'?(\d+)/.exec(l))) { if (role !== 'postgres') return E('permission denied to set parameter "max_connections"'); pg.maxNext = Math.min(+x[1], 500); return 'ALTER SYSTEM\n'; }
-  if (/pg_reload_conf/.test(l)) return tab(['pg_reload_conf'], [['t']]);
+  if (/pg_reload_conf/.test(l)) { w.hosts.db01.units.postgresql.reload?.(); return tab(['pg_reload_conf'], [['t']]); }
   if (/^(vacuum|analyze)/.test(l)) return l.split(' ')[0].toUpperCase() + '\n';
   if (/^(drop table|truncate|delete from|drop database)/.test(l)) return E('permission denied: the game protects customer data. In real life, this would be a very bad day.');
   if (/^select count\(\*\) from products/.test(l)) return tab(['count'], [['2400000']]);

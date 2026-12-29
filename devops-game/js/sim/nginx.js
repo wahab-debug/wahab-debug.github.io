@@ -1,7 +1,7 @@
 // Parses real nginx syntax into a tree, checks it, and extracts what the load model needs.
 const KNOWN = new Set(`user worker_processes pid include events worker_connections http server listen server_name location
 proxy_pass proxy_set_header upstream keepalive keepalive_timeout access_log error_log log_format sendfile tcp_nopush types_hash_max_size
-default_type gzip gzip_types ssl_certificate ssl_certificate_key ssl_protocols root index return deny allow limit_req_zone limit_req
+default_type gzip gzip_types gzip_proxied gzip_comp_level gzip_vary gzip_min_length ssl_certificate ssl_certificate_key ssl_protocols root index return deny allow limit_req_zone limit_req
 limit_req_status limit_conn_zone limit_conn proxy_cache_path proxy_cache proxy_cache_valid proxy_cache_key proxy_cache_use_stale
 proxy_cache_lock proxy_cache_methods proxy_cache_bypass proxy_no_cache proxy_connect_timeout proxy_read_timeout proxy_send_timeout proxy_next_upstream
 proxy_http_version proxy_buffering proxy_buffers proxy_ignore_headers add_header if set map least_conn ip_hash hash random zone multi_accept use worker_rlimit_nofile rewrite

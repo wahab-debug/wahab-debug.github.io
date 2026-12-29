@@ -12,7 +12,7 @@ const INDEX = 'ssh db01 "sudo -u postgres psql shop -c \'CREATE INDEX CONCURRENT
 const NET = '/etc/netplan/01-netcfg.yaml';
 
 // [name, steps, expected grade or null for any]
-const SOLVE = {
+export const SOLVE = {
   'disk-full': [
     ['truncate and lower the level', ['ssh web01', 'sudo truncate -s 0 /var/log/shop/shop.log', 'sudo sed -i "s/LOG_LEVEL=debug/LOG_LEVEL=info/" /etc/shop/shop.env', 'sudo systemctl start shop'], 'A'],
     ['delete, edit in nano, start', ['ssh web01', 'sudo rm /var/log/shop/shop.log', ['sudo nano /etc/shop/shop.env', t => t.replace('debug', 'warn')], 'sudo systemctl start shop'], 'A'],
@@ -97,7 +97,8 @@ const SOLVE = {
     ['web01 alone, with more workers', ['ssh lb01', `sudo sed -i "s/10.0.20.12:8080/& down/" ${POOL}`, 'sudo nginx -s reload', 'exit', 'ssh web01 "sudo sed -i s/WORKERS=3/WORKERS=10/ /etc/shop/shop.env; sudo systemctl restart shop"'], 'B'],
   ],
 };
-for (const t of TICKETS) {
+// The newer tickets of each stage are solved in more.test.js.
+for (const t of TICKETS.filter(t => SOLVE[t.id])) {
   test(`${t.id} starts unsolved`, () => { const s = new Session(t.id); s.w.advance(30); assert.equal(s.judge().solved, false); });
   for (const [name, steps, grade] of SOLVE[t.id]) {
     test(`${t.id}: ${name}`, () => {

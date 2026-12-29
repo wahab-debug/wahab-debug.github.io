@@ -73,8 +73,13 @@ export function windowPane(x, y, w, h, night) {
 }
 // One server in a rack. State: ok, warn, bad, off.
 export function unit(x, y, w, name, state = 'ok', h = 34) {
-  const led = { ok: '#6fe3b0', warn: '#ffd84d', bad: '#ff5d5d', off: '#55456b' }[state];
-  return `<g>${box(x, y, w, h, '#4b3a66', 5)}${Array.from({ length: w < 200 ? 3 : 5 }, (_, i) => `<path d="M${x + 14 + i * 11} ${y + 10}v${h - 20}" stroke="#2f2345" stroke-width="5" stroke-linecap="round"/>`).join('')}<text x="${x + w - 40}" y="${y + h / 2 + 6}" text-anchor="end" class="tag">${name}</text><circle class="led ${state}" cx="${x + w - 20}" cy="${y + h / 2}" r="6" fill="${led}" stroke="${INK}" stroke-width="3"/></g>`;
+  // One rack server: steel bezel, rack ears, drive bays with activity lights, a label and a status light.
+  const led = { ok: '#6fe3b0', warn: '#ffd84d', bad: '#ff5d5d', off: '#55456b' }[state], on = state !== 'off', big = w >= 200;
+  const n = Math.max(2, Math.min(big ? 8 : 3, Math.floor((w - (big ? 300 : 110)) / 30))), bw = big ? 34 : 15, gap = big ? 8 : 5, bx = x + (big ? 26 : 13);
+  const bays = Array.from({ length: n }, (_, i) => { const X = bx + i * (bw + gap); return `<rect x="${X}" y="${y + 6}" width="${bw}" height="${h - 12}" rx="2" fill="#20243d" stroke="#151829" stroke-width="2"/><rect class="${on ? 'act' : ''}" style="animation-delay:-${(i * .37 + name.length * .11) % 1.3}s" x="${X + 3}" y="${y + h - 11}" width="${big ? 8 : 4}" height="3" rx="1" fill="${on ? '#7fd9ea' : '#3a3550'}"/>`; }).join('');
+  return `<g class="srv"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#3a4068" stroke="${INK}" stroke-width="3"/><rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="3" rx="1.5" fill="#545b8c"/>
+    <rect x="${x - 5}" y="${y + 3}" width="7" height="${h - 6}" rx="2" fill="#262a47"/><rect x="${x + w - 2}" y="${y + 3}" width="7" height="${h - 6}" rx="2" fill="#262a47"/>${bays}
+    <text x="${x + w - (big ? 46 : 30)}" y="${y + h / 2 + 5}" text-anchor="end" class="tag">${name}</text>${on ? `<circle class="halo ${state}" cx="${x + w - (big ? 24 : 15)}" cy="${y + h / 2}" r="${big ? 14 : 10}" fill="${led}" opacity=".28"/>` : ''}<circle class="led ${state}" cx="${x + w - (big ? 24 : 15)}" cy="${y + h / 2}" r="${big ? 8 : 5.5}" fill="${led}" stroke="${INK}" stroke-width="2.5"/></g>`;
 }
 
 // ---- hands, close up ----

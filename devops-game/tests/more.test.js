@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { Session } from '../js/game.js';
 import { TICKETS, LEVELS } from '../js/tickets.js';
 import { MORE } from '../js/tickets-more.js';
+import { PLUS } from '../js/tickets-plus.js';
 
 const edit = (s, cmd, f) => { const r = s.run(cmd); assert.ok(r.edit, `${cmd} should open the editor: ${r.out}`); assert.equal(s.save(r.edit, f(r.edit.text)), ''); };
 const go = (s, steps) => { const out = []; for (const c of steps) { if (typeof c === 'function') c(s); else if (Array.isArray(c)) edit(s, ...c); else out.push('> ' + c + '\n' + s.run(c).out); } return out.join(''); };
@@ -202,7 +203,7 @@ export const SOLVE = {
 };
 
 test('every stage has at least five tickets', () => { for (const l of LEVELS) assert.ok(TICKETS.filter(t => t.level === l.n).length >= 5, `stage ${l.n} ${l.name}`); });
-test('every new ticket has at least two tested solutions', () => { for (const t of MORE) assert.ok((SOLVE[t.id] ?? []).length >= 2, t.id); assert.equal(TICKETS.length, 14 + MORE.length, 'tickets.test.js solves the first 14'); });
+test('every new ticket has at least two tested solutions', () => { for (const t of MORE) assert.ok((SOLVE[t.id] ?? []).length >= 2, t.id); assert.equal(TICKETS.length, 14 + MORE.length + PLUS.length, 'tickets.test.js solves the first 14, plus.test.js the build server tickets'); });
 test('ticket ids are unique', () => assert.equal(new Set(TICKETS.map(t => t.id)).size, TICKETS.length));
 for (const t of MORE) {
   test(`${t.id} starts unsolved`, () => { const s = new Session(t.id); s.w.advance(30); assert.equal(s.judge().solved, false); });

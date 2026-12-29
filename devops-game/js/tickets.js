@@ -7,6 +7,7 @@ import { Cloud } from './sim/cloud.js';
 import { Kube } from './sim/k8s.js';
 import { pct, goal, shopGoal, web, fill, debugLog, survives } from './kit.js';
 import { MORE } from './tickets-more.js';
+import { PLUS } from './tickets-plus.js';
 
 export const LEVELS = [
   { n: 1, name: 'Linux', job: 'Trainee' }, { n: 2, name: 'Networking', job: 'Support technician' }, { n: 3, name: 'On-prem', job: 'Junior sysadmin' },
@@ -217,4 +218,4 @@ const BASE = [
 ];
 
 // A stage lists its tickets in the order they are written, unless a ticket asks for an earlier place with pos.
-export const TICKETS = LEVELS.flatMap(l => [...BASE, ...MORE].filter(t => t.level === l.n).map((t, i) => [t.pos ?? 50 + i, t]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+export const TICKETS = LEVELS.flatMap(l => [...BASE, ...MORE, ...PLUS].filter(t => t.level === l.n).map((t, i) => [t.pos ?? 50 + i, t]).sort((a, b) => a[0] - b[0]).map(x => x[1]));

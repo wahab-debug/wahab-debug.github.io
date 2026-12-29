@@ -48,9 +48,64 @@ function compose(c, D, a) {
   for (const [k, s] of order) { if (!s.image) return err(`service "${k}" has neither an image nor a build context specified`); const ports = (s.ports ?? []).map(pport); if (ports.some(q => !q)) return err(`services.${k}.ports contains an invalid type or format, use "HOST:CONTAINER"`); const old = D.get(nm(k)); if (old && old.sig === sig(s) && (old.running || old.restarting) && !o['force-recreate']) { e += ` Container ${nm(k)}  Running\n`; continue; } if (old) D.containers.splice(D.containers.indexOf(old), 1); const nets = s.network_mode === 'host' ? ['host'] : (Array.isArray(s.networks) ? s.networks : Object.keys(s.networks ?? {})).map(n => `${proj}_${n}`); for (const n of nets.length ? nets : [proj + '_default']) D.nets[n] ??= {}; const x = D.create({ name: nm(k), alias: k, image: s.image, env: envOf(s), ports, nets: nets.length ? nets : [proj + '_default'], restart: s.restart ?? 'no', sig: sig(s) }); e += ` Container ${nm(k)}  ${old ? 'Recreated' : 'Started'}\n` + (x ? x + '\n' : ''); }
   return { out: '', err: e, code: /Error/.test(e) ? 1 : 0 };
 }
+// ---- docker build: layers, the build cache and the build context, close enough to teach layer order.
+const hashOf = t => { let a = 5381; for (let i = 0; i < t.length; i++) a = (a * 33 ^ t.charCodeAt(i)) >>> 0; return a.toString(36); };
+const glob = g => new RegExp('^' + g.replace(/^\.?\//, '').replace(/\/$/, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0001').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0001/g, '.*') + '(/.*)?$');
+const mb = b => b >= 1e9 ? (b / 1024 ** 3).toFixed(2) + 'GB' : b >= 1e6 ? (b / 1024 ** 2).toFixed(1) + 'MB' : (b / 1024).toFixed(1) + 'kB';
+// Works out what a build of the Dockerfile in ctx would do. Pure: changes nothing.
+// cache: a Set of layer keys already built. touched: { 'src/index.js': 'any text' } pretends files changed.
+export function planBuild(fs, ctx, dockerfile = 'Dockerfile', cache = new Set(), touched = {}) {
+  const df = fs.read(fs.abs(dockerfile, ctx)); if (df === undefined) return { error: `ERROR: failed to solve: failed to read dockerfile: open ${dockerfile}: no such file or directory` };
+  const ign = (fs.read(ctx + '/.dockerignore') ?? '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(glob);
+  const files = fs.tree(ctx).filter(([, n]) => n.t === 'f').map(([p, n]) => ({ rel: p.slice(ctx.length + 1), n })).filter(f => !ign.some(r => r.test(f.rel)));
+  const ctxBytes = files.reduce((a, f) => a + fs.size(f.n), 0), sig = f => f.rel + ':' + (fs.size(f.n)) + ':' + hashOf(String(f.n.data ?? '')) + (touched[f.rel] ?? '');
+  const lines = df.replace(/\\\n/g, ' ').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  const steps = [], has = new Set(); let key = 'root', all = true, user = 'root', cmd = false, installed = false, built = false, broken = '', error = '', n = 0;
+  const total = lines.filter(l => /^(FROM|RUN|COPY|ADD|WORKDIR)\b/i.test(l)).length;
+  for (const l of lines) {
+    const [, ins, rest = ''] = /^(\w+)\s*(.*)$/.exec(l), I = ins.toUpperCase();
+    if (I === 'USER') { user = rest.trim(); continue; } if (I === 'CMD' || I === 'ENTRYPOINT') { cmd = true; continue; } if (!/^(FROM|RUN|COPY|ADD|WORKDIR)$/.test(I)) continue;
+    let secs = .1, part = l;
+    if (I === 'FROM') secs = 9;
+    if (I === 'COPY' || I === 'ADD') {
+      const args = rest.split(/\s+/).filter(x => !x.startsWith('--')), srcs = args.slice(0, -1), pick = files.filter(f => srcs.some(s => glob(s === '.' ? '**' : s).test(f.rel)));
+      if (!pick.length) { error = `ERROR: failed to solve: failed to compute cache key: "/${srcs[0] ?? ''}": not found`; steps.push({ l, n: ++n, err: true }); break; }
+      for (const f of pick) has.add(f.rel); part += pick.map(sig).join('|'); secs = Math.max(.2, pick.reduce((a, f) => a + fs.size(f.n), 0) / (140 * 1024 ** 2));
+      if (pick.some(f => f.rel.startsWith('node_modules/'))) broken = installed ? 'modules' : broken;
+    }
+    if (I === 'RUN') {
+      if (/\b(npm (ci|install|i)|yarn( install)?)\b/.test(rest) && !/run build/.test(rest)) {
+        if (!has.has('package.json')) { error = 'npm ERR! enoent Could not read package.json: Error: ENOENT: no such file or directory, open \'/app/package.json\''; steps.push({ l, n: ++n, err: true }); break; }
+        if (/npm ci/.test(rest) && !has.has('package-lock.json')) { error = 'npm ERR! The `npm ci` command can only install with an existing package-lock.json.'; steps.push({ l, n: ++n, err: true }); break; }
+        secs = 640; installed = true; broken = '';
+      } else if (/npm run build/.test(rest)) {
+        if (!installed) { error = 'sh: 1: tsc: not found'; steps.push({ l, n: ++n, err: true }); break; }
+        if (!has.has('src/index.js')) { error = 'error: no input files: src/index.js was not found'; steps.push({ l, n: ++n, err: true }); break; }
+        secs = 28; built = true;
+      } else secs = 3;
+    }
+    key = hashOf(key + '\n' + part); const hit = all && cache.has(key); all = hit; steps.push({ l, n: ++n, key, secs: hit ? 0 : secs, hit });
+  }
+  const send = ctxBytes / (60 * 1024 ** 2), secs = send + steps.reduce((a, s) => a + (s.secs ?? 0), 0) + (error ? 0 : 4);
+  return { steps, total, error, secs, send, ctxBytes, user, cmd, built, broken, keys: steps.filter(s => s.key).map(s => s.key) };
+}
+function build(c, D, a) {
+  const o = opt(a, 't tag f file'), ctx = c.path(o._[0] ?? ''); if (!o._.length) return err('ERROR: docker buildx build requires 1 argument');
+  if (!c.fs.get(ctx) || c.fs.get(ctx).t !== 'd') return err(`ERROR: unable to prepare context: path "${o._[0]}" not found`);
+  D.cache ??= new Set(); const P = planBuild(c.fs, ctx, o.f ?? o.file ?? 'Dockerfile', o['no-cache'] ? new Set() : D.cache);
+  if (P.error && !P.steps.length) return err(P.error);
+  const t = s => s.toFixed(1) + 's', L = [`[+] Building ${t(P.secs)} (${P.steps.length}/${P.total}) ${P.error ? 'FAILED' : 'FINISHED'}`, ` => [internal] load build context  ${t(P.send)}`, ` => => transferring context: ${mb(P.ctxBytes)}`];
+  for (const s of P.steps) L.push(s.err ? ` => ERROR [${s.n}/${P.total}] ${s.l}` : ` => ${s.hit ? 'CACHED ' : ''}[${s.n}/${P.total}] ${s.l}${s.hit ? '' : '  ' + t(s.secs)}`);
+  c.w.advance(Math.round(P.secs));
+  if (P.error) return { out: L.join('\n') + '\n', err: P.error + '\n', code: 1 };
+  for (const k of P.keys) D.cache.add(k);
+  const tag = o.t ?? o.tag; L.push(' => exporting to image  4.0s', ...(tag ? [` => => naming to docker.io/library/${tag.includes(':') ? tag : tag + ':latest'}`] : []));
+  if (tag) D.images[tag.includes(':') ? tag : tag + ':latest'] = { size: P.ctxBytes > 300 * 1024 ** 2 ? '1.38GB' : '212MB', expose: { '3000/tcp': {} }, env: { PORT: '3000' }, body: '{"service":"catalog","status":"ok"}\n', user: P.user, run: () => P.broken ? { fail: ['catalog starting', 'Error: Cannot load native module "sharp": invalid ELF header (/app/node_modules/sharp/build/Release/sharp.node)', '    sharp.node was built for darwin-arm64, this machine is linux-x64'] } : !P.built ? { fail: ['Error: Cannot find module \'/app/dist/server.js\''] } : { listen: 3000, log: 'catalog listening on :3000' } };
+  return { out: '', err: L.join('\n') + '\n', code: 0 };
+}
 function docker(c) {
-  const D = c.h.docker; if (!D) return err('docker: command not found', 127); if (c.h.units.docker && !c.h.units.docker.active) return err('Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'); if (!c.root && !c.sh.groups().includes('docker')) return err('permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock');
-  let [v, ...a] = c.args; if (v === 'container') v = a.shift(); if (v === 'compose') return compose(c, D, a); if (v === 'image' && a[0] === 'ls') v = 'images';
+  const D = c.h.docker; if (!D) return err('docker: command not found', 127); if (c.h.units.docker && !c.h.units.docker.active) return err('Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'); const sock = c.fs.get('/var/run/docker.sock'); if (!c.root && !(sock ? c.sh.can(sock, 2) && c.sh.can(sock, 4) : c.sh.groups().includes('docker'))) return err('permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock');
+  let [v, ...a] = c.args; if (v === 'container') v = a.shift(); if (v === 'compose') return compose(c, D, a); if (v === 'build' || (v === 'image' && a[0] === 'build') || (v === 'buildx' && a[0] === 'build')) return build(c, D, v === 'build' ? a : a.slice(1)); if (v === 'image' && a[0] === 'ls') v = 'images';
   const each = f => { let out = '', e = ''; for (const n of o._) { const x = D.get(n); if (!x) { e += `Error response from daemon: No such container: ${n}\n`; continue; } const r = f(x); if (r) e += r + '\n'; else out += n + '\n'; } return { out, err: e, code: e ? 1 : 0 }; };
   const o = opt(a, v === 'run' || v === 'create' ? 'p e name network restart v env publish net env-file h m memory' : v === 'logs' ? 'n tail' : /^(ps|ls|images|inspect)$/.test(v) ? 'f format' : 't time');
   switch (v) {

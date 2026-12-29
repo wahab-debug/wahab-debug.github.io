@@ -116,6 +116,7 @@ export class Shell {
     let i = 0, cond = null;
     const word = t => t?.w && t.w.every(p => !p.q) ? t.w.map(p => p.s).join('') : null;
     while (i < toks.length) {
+      if (this.abort) break;   // exit inside a script ends every enclosing list; script() clears it
       if (toks[i].op === ';' || toks[i].op === '&') { i++; cond = null; continue; }
       if (word(toks[i]) === 'for') {
         const v = word(toks[i + 1]); let j = i + 2; const items = [];
@@ -126,7 +127,7 @@ export class Shell {
         let d = 1, k = j + 1;
         for (; k < toks.length; k++) { if (word(toks[k]) === 'do') d++; if (word(toks[k]) === 'done' && !--d) break; }
         if (k >= toks.length) return this.syntax(R, 'end of file');
-        if (cond === null || cond === (R.code === 0)) for (const it of items.slice(0, 200)) { this.s.env[v] = it; add(this.list(toks.slice(j + 1, k))); }
+        if (cond === null || cond === (R.code === 0)) for (const it of items.slice(0, 200)) { if (this.abort) break; this.s.env[v] = it; add(this.list(toks.slice(j + 1, k))); }
         i = k + 1; cond = null; continue;
       }
       if (word(toks[i]) === 'if') {
@@ -134,7 +135,7 @@ export class Shell {
         for (; k < toks.length; k++) { const x = word(toks[k]); if (x === 'if') d++; if (x === 'fi' && !--d) break; if (d === 1 && x in cut) cut[x] = k; }
         if (cut.then < 0 || k >= toks.length) return this.syntax(R, 'end of file');
         const c = this.list(toks.slice(i + 1, cut.then)); add(c);
-        if (c.code === 0) add(this.list(toks.slice(cut.then + 1, cut.else > 0 ? cut.else : k))); else if (cut.else > 0) add(this.list(toks.slice(cut.else + 1, k)));
+        if (c.code === 0) add(this.list(toks.slice(cut.then + 1, cut.else > 0 ? cut.else : k))); else if (cut.else > 0) add(this.list(toks.slice(cut.else + 1, k))); else R.code = 0;   // an if with no branch taken succeeds, as in bash
         i = k + 1; cond = null; continue;
       }
       let j = i;
@@ -145,7 +146,7 @@ export class Shell {
       cond = op === '&&' ? true : op === '||' ? false : null;
       if ((op === '&&' || op === '||') && j + 1 >= toks.length) return this.syntax(R, 'newline');
       i = j + 1;
-      if (this.abort) { this.abort = false; break; }
+      if (this.abort) break;
     }
     this.s.code = R.code;
     return R;
@@ -222,7 +223,7 @@ export class Shell {
       if (/^(\/usr)?\/s?bin\//.test(p) && ALL[f.split(p)[1]]) name = f.split(p)[1];
       else return this.script(p, args.slice(1), stdin);
     }
-    const c = ALL[name];
+    const c = s.host.cmds?.[name] ?? ALL[name];   // a ticket can add a program that only one server has
     if (!c) {
       if (/^(python3?|perl|ruby|node|npm|go|java|gcc|make)$/.test(name)) return { err: `${name}: this game does not simulate ${name}. Use shell tools instead.`, code: 127 };
       return { err: `${name}: command not found`, code: 127 };
@@ -235,13 +236,17 @@ export class Shell {
     if ((this.depth ?? 0) > 8) return { err: 'bash: too many nested scripts', code: 1 };
     const t = this.s.host.fs.read(p);
     this.depth = (this.depth ?? 0) + 1;
-    const old = this.s.pos; this.s.pos = [p, ...args];
+    const old = this.s.pos, oldTrap = this.s.trap; this.s.pos = [p, ...args]; this.s.trap = undefined;
     const lines = t.replace(/^#!.*\n/, '');
     const strict = /^\s*set -\w*e/m.test(lines);
     let R = { out: '', err: '', all: '', code: 0 };
-    if (strict) for (const l of joinBlocks(lines)) { const r = this.exec(l, stdin); R.out += r.out; R.err += r.err; R.all += r.all; R.code = r.code; if (r.code) break; }
+    this.s.code = 0;   // a new bash starts with $? = 0
+    if (strict) for (const l of joinBlocks(lines)) { if (!l.replace(/#.*$/gm, '').trim()) continue; const r = this.exec(l, stdin); R.out += r.out; R.err += r.err; R.all += r.all; R.code = r.code; if (r.code || this.abort) break; }
     else R = this.exec(lines, stdin);
-    this.s.pos = old; this.depth--;
+    this.abort = false;
+    // trap '...' EXIT runs when the script ends, however it ends, and keeps the script's exit code.
+    if (this.s.trap) { const t2 = this.s.trap; this.s.trap = undefined; const r = this.exec(t2); R.out += r.out; R.err += r.err; R.all += r.all; this.abort = false; }
+    this.s.pos = old; this.s.trap = oldTrap; this.s.code = R.code; this.depth--;
     return { ...R };
   }
   asUser(user, fn) { const s = this.s, old = { user: s.user, env: s.env }; s.user = user; s.env = { ...s.env, USER: user, HOME: user === 'root' ? '/root' : '/home/' + user }; const depth = this.stack.length; try { return fn(); } finally { if (this.stack.length >= depth && this.stack[depth - 1] === s) Object.assign(s, old); } }

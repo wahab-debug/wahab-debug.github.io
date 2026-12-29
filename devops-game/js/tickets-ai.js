@@ -124,7 +124,7 @@ const SB_DOCKERFILE = `FROM ${BASE}:3.12\nWORKDIR /app\nCOPY requirements.txt .\
 const keyIn = s => /nbk_live_[A-Za-z0-9]+/.exec(s ?? '')?.[0];
 function keyCli(w) {
   return c => {
-    const K = w.keys, [v, a] = c.args, row = k => [k.id.padEnd(12), k.name.padEnd(13), k.created.padEnd(12), (k.used ?? '-').padEnd(18), k.status].join(' ');
+    const K = w.keys, [v, a] = c.args, used = k => k.status === 'active' && w.lastUse?.[k.secret] ? new Date(w.lastUse[k.secret] * 1000).toISOString().slice(0, 16).replace('T', ' ') : k.used, row = k => [k.id.padEnd(12), k.name.padEnd(13), k.created.padEnd(12), (used(k) ?? '-').padEnd(18), k.status].join(' ');
     if (!v || v === 'list') return ['KEY ID       NAME          CREATED      LAST USED          STATUS', ...K.map(row)].join('\n');
     if (v === 'create') { if (!a) return { err: 'usage: aikeys create NAME', code: 2 }; const id = 'key-' + ['91d0e4', 'a4c27f', 'b83e10'][K.length - 1] ?? 'c0ffee', k = { id, name: a, created: '2027-01-11', status: 'active', secret: K.length === 1 ? NEW_KEY : NEW_KEY.slice(0, -4) + 'Q' + K.length + 'xT' }; K.push(k); return `Created ${id} for ${a}.\nSecret (shown only now, store it safely):\n${k.secret}`; }
     if (v === 'revoke') { const k = K.find(x => x.id === a); if (!k) return { err: `aikeys: no key with id "${a ?? ''}"`, code: 1 }; k.status = 'revoked'; return `Revoked ${k.id} (${k.name}). Requests with this key now get 401 authentication_error.`; }
@@ -132,7 +132,7 @@ function keyCli(w) {
   };
 }
 const keyOk = (w, s) => w.keys.some(k => k.secret === s && k.status === 'active');
-function botImage(w, envKey) { return (P, tag) => ({ size: '187MB', env: { ...P.env }, hist: [...P.hist], age: '1 minute ago', cmd: 'python -m support_bot', body: '{"status":"ok"}\n', run: (e, c) => !e.PROVIDER_API_KEY ? { fail: ['support-bot 3.2 starting', 'KeyError: PROVIDER_API_KEY is not set'] } : { listen: 8080, log: 'support-bot starting, provider key ' + e.PROVIDER_API_KEY.slice(0, 12) + '...' } }); }
+function botImage(w, envKey) { return (P, tag) => ({ size: '187MB', env: { ...P.env }, hist: [...P.hist], age: '1 minute ago', cmd: 'python -m support_bot', body: '{"status":"ok"}\n', run: (e, c) => { const v = String(tag).split(':')[1] ?? 'latest'; if (!e.PROVIDER_API_KEY) return { fail: [`support-bot ${v} starting`, 'KeyError: PROVIDER_API_KEY is not set'] }; (w.lastUse ??= {})[e.PROVIDER_API_KEY] = w.time; return { listen: 8080, log: `support-bot ${v} starting, provider key ` + e.PROVIDER_API_KEY.slice(0, 12) + '...' }; } }); }
 const botRuns = w => { const c = w.hosts.bot01.docker.get('support-bot'), e = c && { ...c.im.env, ...c.env }; return steady(c) && keyOk(w, e.PROVIDER_API_KEY); };
 
 // ---- the summarizer: tokens and money
@@ -144,10 +144,11 @@ export function bill(y) {
   return { input: SYS + msgs * PER_MSG + logs * LOG, perMonth: TICKETS_MONTH * (input * PRICE.in + out * PRICE.out) / 1e6, msgs, logs, cut: +(y.max_output_tokens ?? 4096) < 1000 };
 }
 const sumCheck = y => { const h = y.history ?? {}; if (!/^(all|last)$/.test(h.include ?? 'all')) return `history.include must be all or last, got "${h.include}"`; if (h.last_messages !== undefined && !(Number.isInteger(h.last_messages) && h.last_messages >= 1)) return `history.last_messages must be a whole number above 0`; if (![true, false, 'refunds'].includes(y.attach_logs ?? false)) return `attach_logs must be true, false or refunds, got "${y.attach_logs}"`; if (!(Number.isInteger(y.max_output_tokens ?? 4096) && (y.max_output_tokens ?? 4096) >= 1)) return 'max_output_tokens must be a whole number above 0'; if (y.prompt_caching !== undefined && typeof y.prompt_caching !== 'boolean') return 'prompt_caching must be true or false'; };
-function sumLogs(h, y, n = 8) {
+// One line per ticket summary, about every 86 seconds (30,000 tickets a month), with the settings the service runs with.
+function sumLogs(h, y, from, n, pid) {
   const b = bill(y), out = [];
-  for (let i = 0; i < n; i++) { const refund = i % 12 === 5, logs = y.attach_logs === true || (y.attach_logs === 'refunds' && refund) ? LOG - 300 + i * 70 : 0, hist = b.msgs * PER_MSG + (i * 137 % 900) - 450, inp = SYS + Math.max(600, hist) + logs, o = Math.min(+(y.max_output_tokens ?? 4096), 300 + i * 41 % 400);
-    out.push({ t: h.w.time - 3600 + i * 431, unit: 'summarizer', msg: `ticket ${77120 + i * 11}${refund ? ' (refund)' : ''}: input_tokens=${inp} (instructions ${SYS}${y.prompt_caching === true ? ' cached' : ''}, history ${Math.max(600, hist)}, order_log ${logs}) output_tokens=${o} stop_reason=${o >= +(y.max_output_tokens ?? 4096) ? 'max_tokens' : 'end_turn'}` }); }
+  for (let k = 0; k < n; k++) { const i = (h.sumN = (h.sumN ?? 0) + 1), refund = i % 12 === 5, logs = y.attach_logs === true || (y.attach_logs === 'refunds' && refund) ? LOG - 300 + i * 70 % 600 : 0, hist = b.msgs * PER_MSG + (i * 137 % 900) - 450, inp = SYS + Math.max(600, hist) + logs, o = Math.min(+(y.max_output_tokens ?? 4096), 300 + i * 41 % 400);
+    out.push({ t: from + k * 86 + i * 17 % 23, unit: 'summarizer', ...(pid ? { pid } : {}), msg: `ticket ${77120 + i * 3}${refund ? ' (refund)' : ''}: input_tokens=${inp} (instructions ${SYS}${y.prompt_caching === true ? ' cached' : ''}, history ${Math.max(600, hist)}, order_log ${logs}) output_tokens=${o} stop_reason=${o >= +(y.max_output_tokens ?? 4096) ? 'max_tokens' : 'end_turn'}` }); }
   return out;
 }
 
@@ -209,7 +210,7 @@ export const AI = [
   },
   {
     id: 'retry-storm', level: 12, title: 'The support bot fails customers at busy times', from: 'mira', prio: 'High', mins: 20,
-    text: 'Between 10 and 12, the support bot answers about one chat in eight with "Sorry, something went wrong". The AI provider says our rate limit is enough for our traffic, but that at peak we send far more requests than we have chats. Please make the bot reliable at busy times. It runs on bot01.',
+    text: 'Since the morning rush started at 8, the support bot answers about one chat in eight with "Sorry, something went wrong". The AI provider says our rate limit is enough for our traffic, but that at peak we send far more requests than we have chats. Please make the bot reliable at busy times. It runs on bot01.',
     want: ['Chats get answers at peak time', 'Nobody waits too long for an answer'],
     hint: 'journalctl -u support-bot on bot01 shows what happens after a 429. The settings are in /etc/support-bot/config.yaml. Look at how fast the retries come.',
     talk: { mira: 'Our limit with the provider is 120 requests a minute. The provider\'s documentation says it also refuses short bursts above 2 requests a second, and that every 429 answer carries a retry-after header that says how many seconds to wait.', sara: 'Chats come in waves: when the newsletter goes out, or a delivery is late, ten people write within a few seconds.', jonas: 'An answer from the model takes about 6 seconds. Customers give up after about a minute.' },
@@ -241,8 +242,8 @@ export const AI = [
       w.keys = [{ id: 'key-7f3a2c', name: 'support-bot', created: '2026-09-14', used: '2027-01-11 08:41', status: 'active', secret: OLD_KEY }];
       h.cmds = { aikeys: keyCli(w) }; w.hosts.ws01.cmds = { aikeys: keyCli(w) };
       h.fs.put(SB, dir({ Dockerfile: file(SB_DOCKERFILE, { o: 'ops' }), 'requirements.txt': file('httpx==0.28.1\npyyaml==6.0.2\n', { o: 'ops' }), '.dockerignore': file('.git\n__pycache__\n', { o: 'ops' }), support_bot: dir({ '__init__.py': file('', { o: 'ops' }), '__main__.py': file('import os\n\nfrom .bot import run\n\nrun(api_key=os.environ["PROVIDER_API_KEY"])\n', { o: 'ops' }) }, { o: 'ops' }) }, { o: 'ops' }));
-      const P = planBuild(h.fs, SB, 'Dockerfile', new Set(), {}, { bases: BASES }), im = Dk.makeImage(P, 'support-bot:3.1'); im.age = '3 weeks ago'; Dk.images['support-bot:3.1'] = im;
-      Dk.create({ name: 'support-bot', image: 'support-bot:3.1', env: {}, ports: [[8080, 8080]], restart: 'unless-stopped', vols: [] }); w.down = 0;
+      const P = planBuild(h.fs, SB, 'Dockerfile', new Set(), {}, { bases: BASES }), im = Dk.makeImage(P, 'support-bot:3.1'); im.age = '3 weeks ago'; Dk.images['support-bot:3.1'] = im; Dk.cache = new Set(P.keys);
+      Dk.create({ name: 'support-bot', image: 'support-bot:3.1', env: {}, ports: [[8080, 8080]], restart: 'unless-stopped', vols: [] }); { const sb = Dk.get('support-bot'); sb.created = sb.startAt = w.time - 19 * 86400 - 4000; } w.down = 0;
     },
     late(w) { let last = w.time; w.onTick = () => { const dt = w.time - last; last = w.time; if (dt > 0 && !botRuns(w)) w.down += dt; }; },
     goals(w) {
@@ -268,8 +269,8 @@ export const AI = [
     talk: { omar: 'The provider charges 3 euros per million input tokens and 15 per million output tokens. We summarize about 30,000 tickets a month.', jonas: 'On the 3rd I changed two things: the whole conversation instead of the last 20 messages, and the customer\'s order log, because the support team wanted better refund summaries.', sara: 'For refunds the order log really helps. For everything else the last 10 or 20 messages are all we need. Summaries must never stop in the middle.', mira: 'The fixed instructions are the same 2,000 tokens in every request. The provider gives 90% off input that it can reuse from its prompt cache.' },
     setup(w) {
       const h = bot01(w); h.fs.put('/etc/summarizer', dir({ 'config.yaml': file(SUM_CFG) }));
-      cfgUnit(h, 'summarizer', '/etc/summarizer/config.yaml', sumCheck).check(); h.journal.push(...sumLogs(h, h.units.summarizer.cfg));
-      const u = h.units.summarizer, orig = u.check; u.check = () => { const e = orig(); if (!e) h.journal.push(...sumLogs(h, u.cfg, 2).map(x => ({ ...x, t: h.w.time + 1 }))); return e; };
+      cfgUnit(h, 'summarizer', '/etc/summarizer/config.yaml', sumCheck).check(); h.journal.push(...sumLogs(h, h.units.summarizer.cfg, h.w.time - 8 * 86, 8));
+      const u = h.units.summarizer, orig = u.check; u.check = () => { const e = orig(); if (!e) { h.journal = h.journal.filter(x => !(x.unit === 'summarizer' && x.t > h.w.time)); h.journal.push(...sumLogs(h, u.cfg, h.w.time + 25, 120, u.pid + 211)); } return e; }; const st = h.stop.bind(h); h.stop = n => { if (n === 'summarizer') h.journal = h.journal.filter(x => !(x.unit === 'summarizer' && x.t > h.w.time)); return st(n); };
     },
     goals(w) {
       const u = w.hosts.bot01.units.summarizer, y = u?.active ? u.cfg : null, b = y && bill(y), f = yaml.parse(w.hosts.bot01.fs.read('/etc/summarizer/config.yaml') ?? '') ?? {}, stale = y && JSON.stringify(f) !== JSON.stringify(y);

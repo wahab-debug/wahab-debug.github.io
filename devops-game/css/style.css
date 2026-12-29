@@ -1,6 +1,7 @@
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
 @font-face{font-family:Nunito;src:url(../fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(../../assets/fonts/jetbrains-mono-latin.woff2) format("woff2");font-weight:400 600;font-display:swap}
+code,pre,kbd,samp,input,textarea,.term,.term *{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 :root{color-scheme:dark;--ink:#2a1533;--night:#2a1533;--plum:#3b2146;--plum2:#4b3a66;--line:#6b4a7d;--soft:#d9c7e6;--paper:#fff4ec;--paper2:#ffe3d3;--lemon:#ffd84d;--mint:#7bd8b0;--coral:#ff7f6a;--sky:#7fd9ea;
 --title:Fredoka,"Trebuchet MS",sans-serif;--text:Nunito,"Segoe UI",sans-serif;--mono:"JetBrains Mono",Consolas,monospace}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}

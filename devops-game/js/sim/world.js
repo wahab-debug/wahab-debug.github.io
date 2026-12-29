@@ -89,7 +89,7 @@ export class Host {
     for (const d of ['/etc/cron.hourly', '/etc/cron.d', '/etc/logrotate.d', '/var/log', '/var/lib', '/var/tmp', '/var/spool/cron/crontabs']) this.fs.put(d, dir());
     p('/etc/cron.daily/logrotate', '#!/bin/sh\n/usr/sbin/logrotate /etc/logrotate.conf\n', { m: '755' });
     p('/etc/logrotate.conf', 'weekly\nrotate 4\ncreate\ninclude /etc/logrotate.d\n');
-    p('/var/log/syslog', '').gen = () => this.journal.map(j => w.stamp(j.t) + ' ' + name + ' ' + j.unit + '[812]: ' + j.msg).join('\n') + (this.journal.length ? '\n' : '');
+    p('/var/log/syslog', '').gen = () => this.journal.filter(j => (j.t ?? 0) <= w.time).sort((a, b) => (a.t ?? 0) - (b.t ?? 0)).map(j => w.stamp(j.t) + ' ' + name + ' ' + j.unit + '[812]: ' + j.msg).join('\n') + (this.journal.length ? '\n' : '');
     p('/etc/netplan/01-netcfg.yaml', netplan(ip.includes('/') ? ip : ip + '/24', o.gw === undefined ? ip.replace(/\.\d+$/, '.1') : o.gw), { m: '600' });
     this.netFromFile();
     this.unit('ssh', { desc: 'OpenBSD Secure Shell server' });

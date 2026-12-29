@@ -103,7 +103,7 @@ export class Office {
     const g = this.k.grades(), cols = ['#ffd84d', '#7fd9ea', '#ff9d8c', '#a6e3b5', '#cdb8f5'];
     return `<g transform="translate(250 0)">${A.box(-150, 150, 300, 214, '#d99a5b', 10)}<rect x="-136" y="164" width="272" height="186" rx="4" fill="#efbd83"/>
       ${g.map((x, i) => `<g transform="translate(${-108 + i % 5 * 54} ${206 + Math.floor(i / 5) * 84}) rotate(${(i * 7 % 9) - 4})"><rect x="-21" y="-25" width="42" height="54" rx="3" fill="${cols[i % 5]}" stroke="${INK}" stroke-width="3.5"/><circle cy="-25" r="5" fill="#e5484d" stroke="${INK}" stroke-width="2.5"/><text y="${x ? 13 : 12}" text-anchor="middle" class="pin">${x || i + 1}</text>${x ? '<path d="M-12 21h24" stroke="#2a1533" stroke-width="3"/>' : ''}</g>`).join('')}
-      <g>${A.box(-66, 120, 132, 38, '#fff4ec', 8)}<text y="146" text-anchor="middle" class="sign">Tickets</text></g></g>`;
+      <g>${A.box(-66, 120, 132, 38, '#fff4ec', 8)}<text y="146" text-anchor="middle" class="sign">Levels</text></g></g>`;
   }
   screen() {
     const s = this.k.screen(), c = s.ok ? '#7bd8b0' : '#ff7f6a';

@@ -204,7 +204,7 @@ const BASE = [
     ways: ['Undo the rollout, the fastest way back to healthy', 'Raise the memory limit to about 256Mi and keep the new version', 'Change the manifest and apply it, so code and cluster agree', 'Set the image back to 2.4.0'],
   },
   {
-    id: 'night-page', level: 10, title: '3 a.m.: errors, sometimes', from: 'mira', prio: 'Critical', mins: 25,
+    id: 'night-page', level: 10, night: true, title: '3 a.m.: errors, sometimes', from: 'mira', prio: 'Critical', mins: 25,
     text: 'Pager alert: the shop\'s error rate is about 50%. Refreshing sometimes helps. It is 3 a.m., you are on call, and nobody else is awake. The morning rush starts in five hours. Make sure we get through the day.',
     want: ['Customers can use the shop', 'It still works 24 hours from now'],
     talk: { mira: '"Zzz..." Her status says: asleep until 7. You are on your own with this one.', lin: '"Zzz..." The network team starts at 8.' },

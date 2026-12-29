@@ -70,7 +70,7 @@ function paper(isNew) { show(`${ticketCard(ses.t)}<div class="acts pad"><button 
 const PRIO = { Critical: 'p1', High: 'p2', Normal: 'p3' };
 function levels() {
   const root = $('#levels'), solved = TICKETS.filter(t => save.grades[t.id]).length, cur = byId(save.cur), started = cur && (save.logs[cur.id] || save.grades[cur.id]);
-  const ring = (n, of) => { const r = 15, c = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${r}"/><circle cx="20" cy="20" r="${r}" class="on" stroke-dasharray="${c * n / of} ${c}"/></svg>`; };
+  const ring = (n, of) => { const r = 15, c = 2 * Math.PI * r; return `<svg class="prog" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="${r}"/>${n ? `<circle cx="20" cy="20" r="${r}" class="on" stroke-dasharray="${c * n / of} ${c}"/>` : ''}</svg>`; };
   root.innerHTML = `<header class="lhead"><div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="7" width="38" height="10" rx="3"/><rect x="5" y="20" width="38" height="10" rx="3"/><rect x="5" y="33" width="38" height="10" rx="3"/><circle cx="36" cy="12" r="2.6" class="g"/><circle cx="36" cy="25" r="2.6" class="g"/><circle cx="36" cy="38" r="2.6" class="y"/></svg><div><p class="kick">Northbeam operations</p><h2>Choose a level</h2></div></div>
     <div class="lstat"><div><b>${solved}<small> / ${TICKETS.length}</small></b><span>levels solved</span></div><div><b class="job">${esc(job())}</b><span>your job title</span></div></div>
     <div class="lacts">${started && !save.grades[cur.id] ? `<button type="button" class="btn primary" data-pick="${cur.id}">Continue: ${esc(cur.title)}</button>` : ''}<button type="button" class="btn ghost" data-pick="help">How to play</button></div></header>

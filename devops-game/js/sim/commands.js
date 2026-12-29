@@ -209,7 +209,7 @@ export const commands = {
   export: c => { for (const a of c.args) { const i = a.indexOf('='); if (i > 0) c.s.env[a.slice(0, i)] = a.slice(i + 1); } return ''; }, unset: c => { for (const a of c.args) delete c.s.env[a]; return ''; }, set: () => '',
   alias: c => { for (const a of c.args) { const i = a.indexOf('='); if (i > 0) (c.s.alias ??= {})[a.slice(0, i)] = a.slice(i + 1); } return c.args.length ? '' : Object.entries(c.s.alias ?? {}).map(([k, v]) => `alias ${k}='${v}'`).join('\n'); },
   history: c => c.sh.history.map((l, i) => String(i + 1).padStart(5) + '  ' + l).join('\n'),
-  clear: c => { c.sh.effects.clear = true; return ''; },
+  clear: c => { if (!c.piped) c.sh.effects.clear = true; return { out: '\x1bc', raw: true }; },
   true: () => '', ':': () => '', false: () => ({ out: '', code: 1 }),
   test: c => test(c, c.args), '[': c => test(c, c.args.slice(0, -1)), '[[': c => test(c, c.args.slice(0, -1)),
   which: c => { const out = c.args.filter(a => c.sh.constructor && allNames().includes(a)); return { out: out.map(a => '/usr/bin/' + a).join('\n'), code: out.length === c.args.length ? 0 : 1 }; },

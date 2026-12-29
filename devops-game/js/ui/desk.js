@@ -80,7 +80,7 @@ export class Desk {
     this.hi = null; const p = this.ps.textContent; this.buf.push(line); const all = this.buf.join('\n');
     if (this.s.sh.incomplete(all) && this.buf.length < 200) { this.echo(p, line, ''); this.prompt(); return this.scroll(); }
     this.buf = []; let r; try { r = this.s.run(all); } catch (x) { console.error(x); r = { out: 'The simulator could not run this command. Try writing it another way.\n' }; }
-    if (r.clear) this.histEl.textContent = ''; else this.echo(p, line, r.out);
+    if (r.clear) { this.histEl.textContent = ''; if (r.out) this.print(r.out); } else this.echo(p, line, r.out);
     if (r.edit) this.nano(r.edit); this.prompt(); this.scroll(); this.k.changed(); this.tick();
   }
   nano(ed) { this.edit = ed; this.ed.hidden = false; this.ed.querySelector('b').textContent = ed.path ?? ed.name ?? 'edit'; this.ta.value = ed.text; this.ta.scrollTop = 0; this.ed.querySelector('.eerr').textContent = ''; this.ta.focus(); this.ta.setSelectionRange(0, 0); }

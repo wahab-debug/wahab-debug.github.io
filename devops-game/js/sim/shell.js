@@ -103,6 +103,7 @@ export class Shell {
     }
     this.w.last = this.w.measure();
     out += this.checkSessions();
+    if (out.includes('\x1bc')) out = out.slice(out.lastIndexOf('\x1bc') + 2);   // clear wipes what came before it on the same line
     return { out: out && !out.endsWith('\n') ? out + '\n' : out, ...this.effects };
   }
   exec(src, stdin = '') {

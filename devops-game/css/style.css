@@ -88,7 +88,7 @@ kbd{font:600 15px/1 var(--title);background:var(--lemon);color:var(--ink);paddin
 .slidein{animation:slide .5s cubic-bezier(.2,.9,.3,1.1)}@keyframes slide{from{transform:translateY(60px) scale(1.04);opacity:.4}}.hand .in{animation:handin .35s ease-out}@keyframes handin{from{transform:translate(160px,260px)}}
 
 /* dialogs */
-dialog{border:5px solid var(--ink);border-radius:24px;padding:0;background:var(--plum);color:var(--paper);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-shadow:0 14px 0 #1a0b2166}
+dialog{border:5px solid var(--ink);border-radius:24px;padding:0;background:var(--plum);color:var(--paper);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overflow-x:hidden;box-shadow:0 14px 0 #1a0b2166}
 dialog::backdrop{background:#1a0b21b8}dialog[open]{animation:drop .25s cubic-bezier(.3,1.4,.5,1)}@keyframes drop{from{transform:translateY(-24px) rotate(-1deg);opacity:0}}
 .pad{padding:24px 26px}dialog h2{font-size:32px;margin-bottom:8px}dialog h3{font-size:20px;margin:20px 0 6px}.kick{color:var(--lemon);font-weight:700}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.acts.pad{margin:0;padding-top:18px}.stick{position:sticky;bottom:0;background:var(--plum);border-top:3px solid var(--line)}

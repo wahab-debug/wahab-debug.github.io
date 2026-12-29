@@ -79,12 +79,12 @@ export const E2E = [
     hint: 'Compare the certificate on disk (openssl x509 -in /etc/letsencrypt/live/shop.northbeam.test/cert.pem -noout -enddate) with the one lb01 sends (openssl s_client -connect shop.northbeam.test:443). nginx reads certificate files only when it starts or reloads.',
     talk: { sara: 'The warning says the certificate expired. A few customers click through anyway, most leave.', mira: 'certbot on lb01 renews the certificate by itself, from a systemd timer. The December renewal worked, I saw it in /var/log/letsencrypt/letsencrypt.log.', lin: 'Nothing changed in the network. Customers reach lb01 on port 443 as always.', jonas: 'Funny thing: sudo certbot certificates says the certificate is valid for two more months.' },
     setup(w) {
-      const lb = w.hosts.lb01, R11 = addCert(w, 'r11', { cn: 'R11', issuer: 'C=US,O=Internet Security Research Group,CN=ISRG Root X1', from: D('2024-03-13T00:00:00Z'), to: D('2027-03-12T23:59:59Z'), serial: '8A7D3E13D62F30EF2386BD29076B34F8' });
-      const c1 = addCert(w, NAME + '#1', { cn: NAME, issuer: "C=US,O=Let's Encrypt,CN=R11", from: D('2026-10-13T06:59:13Z'), to: D('2027-01-11T06:59:12Z'), serial: '04A3F9C1D27E85B60C4D19E7F28A3B5C61D0' });
-      const c2 = addCert(w, NAME + '#2', { cn: NAME, issuer: "C=US,O=Let's Encrypt,CN=R11", from: D('2026-12-12T06:31:45Z'), to: D('2027-03-12T06:31:44Z'), serial: '04B71E6C0F3D92A85E1B47C9D06F28A3E471' });
+      const lb = w.hosts.lb01, E5 = addCert(w, 'e5', { cn: 'E5', subject: "C=US,O=Let's Encrypt,CN=E5", issuer: 'C=US,O=Internet Security Research Group,CN=ISRG Root X2', from: D('2024-03-13T00:00:00Z'), to: D('2027-03-12T23:59:59Z'), serial: '8A7D3E13D62F30EF2386BD29076B34F8' });
+      const c1 = addCert(w, NAME + '#1', { cn: NAME, issuer: "C=US,O=Let's Encrypt,CN=E5", from: D('2026-10-13T06:59:13Z'), to: D('2027-01-11T06:59:12Z'), serial: '04A3F9C1D27E85B60C4D19E7F28A3B5C61D0' });
+      const c2 = addCert(w, NAME + '#2', { cn: NAME, issuer: "C=US,O=Let's Encrypt,CN=E5", from: D('2026-12-12T06:31:45Z'), to: D('2027-03-12T06:31:44Z'), serial: '04B71E6C0F3D92A85E1B47C9D06F28A3E471' });
       lb.fs.get('/etc/nginx/conf.d/shop.conf').data = TLS_CONF; lb.fs.put('/var/www/letsencrypt', dir()); lb.fs.put('/etc/letsencrypt/renewal', dir({ [NAME + '.conf']: file(RENEWAL) }));
       for (const k of ['deploy', 'post', 'pre']) lb.fs.put(`${HOOKS}/${k}`, dir());
-      for (const [n, x] of [[1, c1], [2, c2]]) for (const [k, t] of [['cert', pemOf(w, x.id)], ['chain', pemOf(w, R11.id)], ['fullchain', pemOf(w, x.id) + pemOf(w, R11.id)], ['privkey', '-----BEGIN PRIVATE KEY-----\n(key)\n-----END PRIVATE KEY-----\n']]) lb.fs.put(`${ARCH}/${k}${n}.pem`, file(t, { m: k === 'privkey' ? '600' : '644' }));
+      for (const [n, x] of [[1, c1], [2, c2]]) for (const [k, t] of [['cert', pemOf(w, x.id)], ['chain', pemOf(w, E5.id)], ['fullchain', pemOf(w, x.id) + pemOf(w, E5.id)], ['privkey', '-----BEGIN PRIVATE KEY-----\n(key)\n-----END PRIVATE KEY-----\n']]) lb.fs.put(`${ARCH}/${k}${n}.pem`, file(t, { m: k === 'privkey' ? '600' : '644' }));
       for (const k of ['cert', 'chain', 'fullchain', 'privkey']) lb.fs.put(`${LIVE}/${k}.pem`, { t: 'l', to: `../../archive/${NAME}/${k}2.pem`, o: 'root', m: '777' });
       lb.fs.put('/var/log/letsencrypt/letsencrypt.log', file(`2026-12-12 06:31:39,212:DEBUG:certbot._internal.main:certbot version: 2.9.0\n2026-12-12 06:31:39,214:DEBUG:certbot._internal.main:Arguments: ['-q']\n2026-12-12 06:31:39,602:INFO:certbot._internal.renewal:Certificate is due for renewal, auto-renewing...\n2026-12-12 06:31:40,118:INFO:certbot._internal.client:Performing the following challenges:\n2026-12-12 06:31:40,118:INFO:certbot._internal.client:http-01 challenge for ${NAME}\n2026-12-12 06:31:45,806:DEBUG:certbot._internal.storage:Writing new certificate to ${ARCH}/cert2.pem.\n2026-12-12 06:31:45,811:DEBUG:certbot._internal.renewal:no renewal failures\n`));
       // nginx loaded certificate 1 when lb01 last started, 41 days ago, and has not reloaded since
@@ -93,6 +93,8 @@ export const E2E = [
       w.tlsOf = (ip, port) => ip === lb.ip && port === 443 && lb.on && lb.units.nginx.active && lb.nginx.servers.some(s => s.listen.includes(443)) ? w.certs[lb.tls] : undefined;
       w.acme = h => { try { return h.units.nginx.active && nginx.pick(h.nginx, '/.well-known/acme-challenge/x')?.path?.includes('acme-challenge') ? true : `203.0.113.10: Invalid response from http://${NAME}/.well-known/acme-challenge/kN3qT8xP: 404`; } catch { return 'Connection refused'; } };
       w.renewals = 0;
+      // The office screen checks the shop the way a browser does, over HTTPS.
+      w.status = () => { const s = served(w); return s && s.to > w.time ? undefined : { title: 'Shop status', ok: false, big: s ? 'Not secure' : 'No HTTPS', small: s ? 'Certificate expired' : 'Nothing answers on port 443' }; };
     },
     goals(w) {
       const s = served(w), R = nextRenewal(w);

@@ -15,26 +15,34 @@ export const hostTime = h => h.w.time + (h.skew ?? 0);
 
 // ---- certificates: each one has an id; its PEM text carries the id in its first base64 line
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-function body(id) { let x = [...id].reduce((a, c) => a * 131 + c.charCodeAt(0) >>> 0, 2166136261), out = ''; for (let i = 0; i < 64 * 14; i++) { x = Math.imul(x ^ x >>> 13, 1597334677) >>> 0; out += B64[x % 64]; } return out.match(/.{64}/g); }
+function body(id) { let x = [...id].reduce((a, c) => a * 131 + c.charCodeAt(0) >>> 0, 2166136261), out = ''; for (let i = 0; i < 64 * 19; i++) { x = Math.imul(x ^ x >>> 13, 1597334677) >>> 0; out += B64[x % 64]; } return out.match(/.{64}/g); }
 export const serialOf = id => '04' + [...body(id)[2]].map(ch => (B64.indexOf(ch) % 16).toString(16)).join('').toUpperCase().slice(0, 34);
 export function addCert(w, id, c) { (w.certs ??= {})[id] = { id, ...c, b: body(id) }; return w.certs[id]; }
-export const pemOf = (w, id) => `-----BEGIN CERTIFICATE-----\nMIIF${w.certs[id].b[0].slice(4)}\n${w.certs[id].b.slice(1).join('\n')}\n-----END CERTIFICATE-----\n`;
+export const pemOf = (w, id) => `-----BEGIN CERTIFICATE-----\nMIIE${w.certs[id].b[0].slice(4)}\n${w.certs[id].b.slice(1).join('\n')}\n-----END CERTIFICATE-----\n`;
 // Every certificate in a PEM text, in order (a full chain has the server's certificate first).
 export const certsIn = (w, text = '') => [...text.matchAll(/-----BEGIN CERTIFICATE-----\n(\S+)\n/g)].map(m => Object.values(w.certs ?? {}).find(c => m[1].slice(4) === c.b[0].slice(4))).filter(Boolean);
 const dn = s => s.replace(/=/g, ' = ').replace(/,/g, ', ').replace(/ ,/g, ',');   // OpenSSL 3 prints "CN = name"
 
+const subj = x => x.subject ?? 'CN=' + x.cn;
+// The certificate that signed x, when the world has it (the intermediate in chain.pem).
+const issuerOf = (w, x) => Object.values(w.certs ?? {}).find(y => y !== x && subj(y) === x.issuer);
 function x509(c, o) {
   const f = o.in, t = f ? c.fs.read(c.path(f)) : c.stdin;
   if (f && t === undefined) return err(`Could not open file or uri for loading certificate from ${f}\n40E7B3C2F57F0000:error:16000069:STORE routines:ossl_store_get0_loader_int:unregistered scheme:../crypto/store/store_register.c:237:scheme=file\n40E7B3C2F57F0000:error:80000002:system library:file_open:No such file or directory:../providers/implementations/storemgmt/file_store.c:267:calling stat(${f})\nUnable to load certificate`);
   const x = certsIn(c.w, t)[0]; if (!x) return err(`Could not read certificate from ${f ?? '<stdin>'}\nUnable to load certificate`);
   const out = [], now = c.w.time;
   for (const a of c.args) {
-    if (a === '-subject') out.push(`subject=${dn('CN=' + x.cn)}`); else if (a === '-issuer') out.push(`issuer=${dn(x.issuer)}`);
+    if (a === '-subject') out.push(`subject=${dn(subj(x))}`); else if (a === '-issuer') out.push(`issuer=${dn(x.issuer)}`);
     else if (a === '-dates') out.push(`notBefore=${sslTime(x.from)}`, `notAfter=${sslTime(x.to)}`); else if (a === '-startdate') out.push(`notBefore=${sslTime(x.from)}`); else if (a === '-enddate') out.push(`notAfter=${sslTime(x.to)}`);
     else if (a === '-serial') out.push(`serial=${x.serial}`); else if (a === '-ext' && /subjectAltName/.test(o.ext ?? '')) out.push('X509v3 Subject Alternative Name: ', `    DNS:${x.cn}`);
   }
   if (o.checkend !== undefined) { const left = x.to - now > +o.checkend; return { out: [...out, left ? 'Certificate will not expire' : 'Certificate will expire'].join('\n'), code: left ? 0 : 1 }; }
-  if (o.text) return `Certificate:\n    Data:\n        Version: 3 (0x2)\n        Serial Number:\n            ${x.serial.match(/../g).join(':').toLowerCase()}\n        Signature Algorithm: ecdsa-with-SHA384\n        Issuer: ${dn(x.issuer)}\n        Validity\n            Not Before: ${sslTime(x.from)}\n            Not After : ${sslTime(x.to)}\n        Subject: ${dn('CN=' + x.cn)}\n        X509v3 extensions:\n            X509v3 Subject Alternative Name: \n                DNS:${x.cn}`;
+  if (o.text) {
+    const hx = (n, from) => { const h = []; for (let k = 0; k < n; k++) h.push((B64.indexOf(x.b[from + Math.floor(k / 32)][k % 32 * 2]) * 4 + B64.indexOf(x.b[from + Math.floor(k / 32)][k % 32 * 2 + 1]) % 4).toString(16).padStart(2, '0')); return h; };
+    const rows = (h, pad) => h.map((b, k) => b + (k < h.length - 1 ? ':' : '')).join('').match(/.{1,45}/g).map(l => pad + l).join('\n');
+    const leaf = /^CN=/.test(subj(x)), bits = leaf ? 256 : 384, pub = ['04', ...hx(bits / 4, 3)];
+    return `Certificate:\n    Data:\n        Version: 3 (0x2)\n        Serial Number:\n            ${x.serial.match(/../g).join(':').toLowerCase()}\n        Signature Algorithm: ecdsa-with-SHA384\n        Issuer: ${dn(x.issuer)}\n        Validity\n            Not Before: ${sslTime(x.from)}\n            Not After : ${sslTime(x.to)}\n        Subject: ${dn(subj(x))}\n        Subject Public Key Info:\n            Public Key Algorithm: id-ecPublicKey\n                Public-Key: (${bits} bit)\n                pub:\n${rows(pub, '                    ')}\n                ASN1 OID: ${leaf ? 'prime256v1' : 'secp384r1'}\n                NIST CURVE: P-${bits}\n        X509v3 extensions:\n${leaf ? `            X509v3 Key Usage: critical\n                Digital Signature\n            X509v3 Extended Key Usage: \n                TLS Web Server Authentication\n            X509v3 Basic Constraints: critical\n                CA:FALSE\n            X509v3 Subject Alternative Name: \n                DNS:${x.cn}` : `            X509v3 Key Usage: critical\n                Digital Signature, Certificate Sign, CRL Sign\n            X509v3 Basic Constraints: critical\n                CA:TRUE, pathlen:0`}\n    Signature Algorithm: ecdsa-with-SHA384\n    Signature Value:\n${rows(['30', '65', '02', '30', ...hx(48, 9), '02', '31', '00', ...hx(48, 12)], '        ')}`;
+  }
   if (!o.noout) out.push(pemOf(c.w, x.id).trimEnd());
   return out.join('\n');
 }
@@ -43,8 +51,11 @@ function sClient(c, o) {
   const ip = c.w.resolve(c.h, host); if (!ip) return err(`${host}:${port}: Name or service not known\nconnect:errno=2`);
   const r = c.w.reach(c.h, ip, +port); if (r !== 'ok') return err(r === 'refused' ? 'connect:errno=111' : 'connect:errno=110');
   const x = c.w.tlsOf?.(ip, +port); if (!x) return err(`CONNECTED(00000003)\n40B7E1D2A27F0000:error:0A00010B:SSL routines:ssl3_get_record:wrong version number:../ssl/record/ssl3_record.c:354:\n---\nno peer certificate available\n---`);
-  const exp = x.to < c.w.time, v = exp ? '10 (certificate has expired)' : '0 (ok)';
-  return { out: `CONNECTED(00000003)\ndepth=0 ${dn('CN=' + x.cn)}\n${exp ? `verify error:num=10:certificate has expired\nnotAfter=${sslTime(x.to)}\n` : ''}verify return:1\n---\nCertificate chain\n 0 s:${dn('CN=' + x.cn)}\n   i:${dn(x.issuer)}\n   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: ecdsa-with-SHA384\n   v:NotBefore: ${sslTime(x.from)}; NotAfter: ${sslTime(x.to)}\n---\nServer certificate\n${pemOf(c.w, x.id)}subject=${dn('CN=' + x.cn)}\nissuer=${dn(x.issuer)}\n---\nSSL handshake has read 2716 bytes and written 393 bytes\nVerification${exp ? ' error: certificate has expired' : ': OK'}\n---\nNew, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384\n    Verify return code: ${v}\n---\nDONE`, code: 0 };
+  const exp = x.to < c.w.time, v = exp ? '10 (certificate has expired)' : '0 (ok)', ca = issuerOf(c.w, x), leaf = dn(subj(x));
+  // The verify callback writes to stderr, the session report to stdout.
+  const vfy = `${ca ? `depth=2 ${dn(ca.issuer)}\nverify return:1\ndepth=1 ${dn(subj(ca))}\nverify return:1\n` : ''}depth=0 ${leaf}\n${exp ? `verify error:num=10:certificate has expired\nnotAfter=${sslTime(x.to)}\nverify return:1\ndepth=0 ${leaf}\nnotAfter=${sslTime(x.to)}\n` : ''}verify return:1\n`;
+  const chain = ` 0 s:${leaf}\n   i:${dn(x.issuer)}\n   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: ecdsa-with-SHA384\n   v:NotBefore: ${sslTime(x.from)}; NotAfter: ${sslTime(x.to)}\n${ca ? ` 1 s:${dn(subj(ca))}\n   i:${dn(ca.issuer)}\n   a:PKEY: id-ecPublicKey, 384 (bit); sigalg: ecdsa-with-SHA384\n   v:NotBefore: ${sslTime(ca.from)}; NotAfter: ${sslTime(ca.to)}\n` : ''}`;
+  return { out: `CONNECTED(00000003)\n---\nCertificate chain\n${chain}---\nServer certificate\n${pemOf(c.w, x.id)}subject=${leaf}\nissuer=${dn(x.issuer)}\n---\nNo client certificate CA names sent\nPeer signing digest: SHA256\nPeer signature type: ECDSA\nServer Temp Key: X25519, 253 bits\n---\nSSL handshake has read 2716 bytes and written 393 bytes\nVerification${exp ? ' error: certificate has expired' : ': OK'}\n---\nNew, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384\nProtocol: TLSv1.3\nServer public key is 256 bit\nThis TLS version forbids renegotiation.\nCompression: NONE\nExpansion: NONE\nNo ALPN negotiated\nEarly data was not sent\nVerify return code: ${v}\n---\n`, err: vfy + 'DONE\n', code: 0 };
 }
 function openssl(c) {
   const [v, ...rest] = c.args, o = { _: [] }, VAL = ['in', 'out', 'connect', 'servername', 'checkend', 'ext', 'inform', 'nameopt'];   // openssl options are single-dash words
@@ -62,7 +73,7 @@ const execs = (fs, d) => Object.entries(fs.get(d)?.c ?? {}).filter(([, n]) => n.
 // One renewal: a new certificate in archive/, the live/ links moved to it.
 export function renewCert(w, h, name) {
   const fs = h.fs, a = `${LE}/archive/${name}`, n = Math.max(0, ...Object.keys(fs.get(a)?.c ?? {}).map(k => +(/^cert(\d+)\.pem$/.exec(k)?.[1] ?? 0))) + 1, id = `${name}#${n}`;
-  const old = liveCert(w, fs, name); addCert(w, id, { cn: name, issuer: old?.issuer ?? 'C=US,O=Let\'s Encrypt,CN=R11', from: w.time, to: w.time + 90 * 86400 - 1, serial: serialOf(id) });
+  const old = liveCert(w, fs, name); addCert(w, id, { cn: name, issuer: old?.issuer ?? 'C=US,O=Let\'s Encrypt,CN=E5', from: w.time, to: w.time + 90 * 86400 - 1, serial: serialOf(id) });
   const chain = fs.read(`${a}/chain${n - 1}.pem`) ?? '';
   for (const [k, t] of [['cert', pemOf(w, id)], ['chain', chain], ['fullchain', pemOf(w, id) + chain], ['privkey', '-----BEGIN PRIVATE KEY-----\n(key)\n-----END PRIVATE KEY-----\n']]) { fs.put(`${a}/${k}${n}.pem`, file(t, { m: k === 'privkey' ? '600' : '644' })); fs.put(`${LE}/live/${name}/${k}.pem`, { t: 'l', to: `../../archive/${name}/${k}${n}.pem`, o: 'root', m: '777' }); }
   return id;
@@ -74,8 +85,8 @@ function certbot(c) {
   if (!c.root) return err(`The following error was encountered:\n[Errno 13] Permission denied: '/var/log/letsencrypt/.certbot.lock'\nEither run as root, or set --config-dir, --work-dir, and --logs-dir to writeable paths.`);
   const names = Object.keys(fs.get(`${LE}/renewal`).c).filter(k => k.endsWith('.conf')).map(k => k.slice(0, -5)).filter(n => !o['cert-name'] || n === o['cert-name']), L = ['Saving debug log to /var/log/letsencrypt/letsencrypt.log', ''];
   if (v === 'certificates') {
-    L.push(BAR, 'Found the following certs:'); for (const n of names) { const x = liveCert(c.w, fs, n), d = Math.floor((x.to - c.w.time) / 86400); L.push(`  Certificate Name: ${n}`, `    Serial Number: ${x.serial.toLowerCase()}`, '    Key Type: ECDSA', `    Domains: ${n}`, `    Expiry Date: ${iso(x.to).slice(0, 19).replace('T', ' ')}+00:00 (${x.to < c.w.time ? 'INVALID: EXPIRED' : `VALID: ${d} days`})`, `    Certificate Path: ${LE}/live/${n}/fullchain.pem`, `    Private Key Path: ${LE}/live/${n}/privkey.pem`); }
-    L.push(BAR); return { out: '', err: L.join('\n'), code: 0 };
+    L.push(BAR, 'Found the following certs:'); for (const n of names) { const x = liveCert(c.w, fs, n), d = Math.floor((x.to - c.w.time) / 86400); L.push(`  Certificate Name: ${n}`, `    Serial Number: ${x.serial.toLowerCase().replace(/^0+/, '')}`, '    Key Type: ECDSA', `    Domains: ${n}`, `    Expiry Date: ${iso(x.to).slice(0, 19).replace('T', ' ')}+00:00 (${x.to < c.w.time ? 'INVALID: EXPIRED' : `VALID: ${d} days`})`, `    Certificate Path: ${LE}/live/${n}/fullchain.pem`, `    Private Key Path: ${LE}/live/${n}/privkey.pem`); }
+    L.push(BAR); return { out: L.slice(2).join('\n') + '\n', err: L[0] + '\n', code: 0 };
   }
   if (v !== 'renew') return err('certbot: this game simulates certbot certificates, certbot renew and certbot renew --dry-run');
   const dry = !!o['dry-run'], sh = new Shell(c.w, c.h.name, 'root'), hookOut = [], run = (kind, cmd, env = {}) => { if (dry && kind === 'deploy') { L.push(`Dry run: skipping deploy hook command: ${cmd}`); return; } L.push(`Running ${kind}-hook command: ${cmd}`); sh.s.env = { ...sh.s.env, ...env }; const r = sh.exec(cmd); if (r.all?.trim()) L.push(`Output from ${kind}-hook command ${cmd.split('/').pop().split(' ')[0]}:`, r.all.trimEnd()); if (r.code) L.push(`Error output from ${kind}-hook command ${cmd.split('/').pop().split(' ')[0]}:`, `exit status ${r.code}`); hookOut.push({ kind, cmd, code: r.code }); };
@@ -94,7 +105,8 @@ function certbot(c) {
   L.push(BAR); if (skipped.length) L.push('The following certificates are not due for renewal yet:', ...skipped); if (done.length) L.push(`Congratulations, all ${dry ? 'simulated ' : ''}renewals succeeded: `, ...done); if (failed.length) L.push(`All ${dry ? 'simulated ' : ''}renewals failed. The following certificates could not be renewed:`, ...failed);
   if (!tried) L.push('No renewals were attempted.'); if (dry) L.push('**          (The test certificates above have not been saved.)'); L.push(BAR); if (failed.length) L.push(`${failed.length} renew failure(s), 0 parse failure(s)`);
   c.w.advance(dry || tried ? 8 : 1);
-  return { out: '', err: o.q || o.quiet ? (failed.length ? L.join('\n') : '') : L.join('\n'), code: failed.length ? 1 : 0 };
+  const q = o.q || o.quiet, body = L.slice(2).join('\n') + '\n';   // the debug-log line is logging (stderr), the report is stdout
+  return q ? { out: '', err: failed.length ? body : '', code: failed.length ? 1 : 0 } : { out: body, err: L[0] + '\n', code: failed.length ? 1 : 0 };
 }
 
 // ---- time keeping with chrony

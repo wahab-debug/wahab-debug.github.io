@@ -149,7 +149,9 @@ export const RELEASES = [
     want: ['Customers are served by 4.2.0', 'Orders go to the production database', 'You can switch back in seconds'],
     hint: 'Before you switch, compare the two deployments: kubectl set env deployment/shop-green --list, the same for shop-blue, and their ready pods. The switch itself is the selector of the service shop.',
     talk: { jonas: 'I tested green yesterday through the shop-preview service. Every page and every test order worked.', mira: 'In blue-green, the switch is just a change of the service selector, from slot=blue to slot=green. Keep blue running until we are sure, that is the whole point. The files are in ~/k8s.', omar: 'Yesterday I saw Jonas\'s test orders in the staging reports. At least they did not end up in my real numbers.' },
-    setup(w) { cluster(w, { 'northbeam/shop:4.1.2': shopImg('4.1.2'), 'northbeam/shop:4.2.0': shopImg('4.2.0') }, [blueDep, greenDep], { shop: { selector: { app: 'shop', slot: 'blue' }, port: 80, target: 8080, type: 'ClusterIP' }, 'shop-preview': { selector: { app: 'shop', slot: 'green' }, port: 80, target: 8080, type: 'ClusterIP' } }); w.rel = { staging: 0, thin: 0 }; },
+    setup(w) { const K = cluster(w, { 'northbeam/shop:4.1.2': shopImg('4.1.2'), 'northbeam/shop:4.2.0': shopImg('4.2.0') }, [blueDep, greenDep], { shop: { selector: { app: 'shop', slot: 'blue' }, port: 80, target: 8080, type: 'ClusterIP' }, 'shop-preview': { selector: { app: 'shop', slot: 'green' }, port: 80, target: 8080, type: 'ClusterIP' } });
+      const g = K.deps['shop-green'], up = 86400 * 8 + 3600 * 4; g.at += up; for (const p of K.podsOf(g)) { p.at += up; p.run += up; }   // green went up yesterday
+      w.rel = { staging: 0, thin: 0 }; },
     late(w) {
       const K = w.k8s; manifest(w, 'shop-blue.yaml', [K.toYaml(K.deps['shop-blue'])]); manifest(w, 'shop-green.yaml', [K.toYaml(K.deps['shop-green'])]); manifest(w, 'shop-service.yaml', [svcDoc('shop', K.svcs.shop), svcDoc('shop-preview', K.svcs['shop-preview'])]);
       watch(w, dt => { const e = K.serve('shop').eps; if (e.some(p => p.spec.env?.DB_HOST !== PROD)) w.rel.staging += dt; if (e.length < 6) w.rel.thin += dt; });
@@ -179,6 +181,7 @@ export const RELEASES = [
     setup(w) {
       const K = cluster(w, { 'northbeam/shop:5.2.4': flagged('5.2.4'), 'northbeam/shop:5.3.0': flagged('5.3.0') }, [SHOP], { shop: { selector: { app: 'shop' }, port: 80, target: 8080, type: 'ClusterIP' } });
       rolled(K, w, 'shop', { image: 'northbeam/shop:5.3.0', env: { ...SHOP.env, FEATURE_NEW_VAT: 'true', FEATURE_RECOMMENDATIONS: 'true' } }); for (let i = 0; i < 900; i++) { w.time++; K.tick(); } w.rel = { old: 0 };
+      w.status = () => { const ms = slow(w.k8s, 'shop'); return ms < 1000 ? undefined : { title: 'Shop status', ok: false, big: 'Slow', small: ms === Infinity ? 'No ready pod' : `Pages take ${(ms / 1000).toFixed(1)} seconds` }; };
     },
     late(w) { const K = w.k8s; manifest(w, 'shop.yaml', [K.toYaml(K.deps.shop), svcDoc('shop', K.svcs.shop)]); watch(w, dt => { if (K.serve('shop').eps.some(p => !p.spec.image.endsWith(':5.3.0') || p.spec.env?.FEATURE_NEW_VAT !== 'true')) w.rel.old += dt; }); },
     goals(w) {

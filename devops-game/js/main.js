@@ -34,7 +34,7 @@ function go(v) {
 
 // ---- the office ----
 const units = () => ['web01', 'web02', 'web03', 'db01', 'lb01', 'hv01', 'ns01', 'files01', 'app01', 'ci01', 'gpu01', 'bot01'].map(n => ses.w.hosts[n]).filter(h => h && (h.name !== 'web03' || !ses.w.rack || ses.w.rack.done)).map(h => ({ name: h.name, state: health(ses.w, h) }));
-const screen = () => { const m = ses.w.last, ok = m.fail < .01 && m.p95 < 1000, f = Math.round(m.fail * 100); return { title: 'Shop status', ok, big: ok ? 'All good' : m.fail >= .01 ? f + '% errors' : 'Slow', small: ok ? `${Math.round(m.legit + m.bot)} requests a second` : m.stop ? `Problem at: ${m.stop === 'web' ? 'web servers' : m.stop}` : '' }; };
+const screen = () => { const own = ses.w.status?.(); if (own) return own; const m = ses.w.last, ok = m.fail < .01 && m.p95 < 1000, f = Math.round(m.fail * 100); return { title: 'Shop status', ok, big: ok ? 'All good' : m.fail >= .01 ? f + '% errors' : 'Slow', small: ok ? `${Math.round(m.legit + m.bot)} requests a second` : m.stop ? `Problem at: ${m.stop === 'web' ? 'web servers' : m.stop}` : '' }; };
 const night = () => !!ses.t.night || ses.t.id === 'night-page';
 function act(id) {
   const t = ses.t;

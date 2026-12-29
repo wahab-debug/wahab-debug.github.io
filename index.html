@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KTgSD/eZ+ykXfhRC0disEaV9p8RMF9YluWJXUqtMyq4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uJ2cXH27Pif8XTLIBH+1nxzYAH38PMfX5pnuqpaNHbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Abdul Wahab Butt · DevOps &amp; DevSecOps Engineer</title>
@@ -92,14 +92,31 @@ nav .wrap{display:flex;align-items:center;gap:18px;height:62px;padding-inline:ma
 .term{border-radius:16px;overflow:hidden;background:#0a0913;border:1px solid var(--line2);box-shadow:0 30px 80px -30px rgba(200,182,255,.35)}
 .term .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
 .term .bar i{width:11px;height:11px;border-radius:50%;background:#ff6b8a}.term .bar i:nth-child(2){background:#ffd27a}.term .bar i:nth-child(3){background:var(--mint)}
-.term .bar span{margin-left:auto;color:var(--dim);font:12px "JetBrains Mono",monospace}
+.term .bar .ttl{margin-left:12px;color:var(--dim);font:12px "JetBrains Mono",monospace}
+.term .bar .live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;background:rgba(168,236,210,.08);box-shadow:inset 0 0 0 1px rgba(168,236,210,.28);color:var(--mint);font:500 11px "JetBrains Mono",monospace;letter-spacing:.02em}
+.term .bar .live b{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);animation:pulse 2s ease-in-out infinite}
+.term{transition:border-color .2s,box-shadow .2s}
+.term:focus-within{border-color:rgba(181,220,255,.5);box-shadow:0 30px 80px -30px rgba(181,220,255,.4),0 0 0 3px rgba(181,220,255,.08)}
+.out{cursor:text}
 .out{height:320px;overflow-y:auto;padding:16px 18px 6px;font:13.5px/1.7 "JetBrains Mono",monospace;color:#d9d4f2;white-space:pre-wrap;word-break:break-word}
+.out .tc{color:var(--sky);animation:blink 1.1s steps(1) infinite}
 .out .c{color:var(--lav)}.out .g{color:var(--mint)}.out .w{color:var(--peach)}.out .s{color:var(--sky)}.out .d{color:var(--dim)}
-.in{display:flex;align-items:center;gap:8px;padding:10px 18px 14px;border-top:1px solid var(--line);font:13.5px "JetBrains Mono",monospace}
-.in label{color:var(--lav);flex:none}
-.in input{flex:1;background:transparent;border:0;color:var(--ink);font:16px "JetBrains Mono",monospace;min-height:40px;outline:none;caret-color:var(--sky)}
-.hints{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 14px}
-.hints button{font:12px "JetBrains Mono",monospace;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer;min-height:32px}
+.in{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;margin:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:13.5px "JetBrains Mono",monospace;transition:border-color .2s,background .2s}
+.in:focus-within{border-color:rgba(181,220,255,.55);background:rgba(181,220,255,.05)}
+.in label{color:var(--ink);flex:none;white-space:nowrap}.in label b{color:var(--lav);font-weight:500}.in label i{font-style:normal;color:var(--sky)}
+.fld{position:relative;flex:1;display:flex;min-width:0}
+.cur{display:none;position:absolute;left:0;top:50%;width:9px;height:19px;margin-top:-10px;border-radius:1px;background:var(--sky);animation:blink 1.1s steps(1) infinite;pointer-events:none}
+@keyframes blink{50%{opacity:0}}
+.fld input:not(:focus):placeholder-shown{text-indent:16px}
+.fld input:not(:focus):placeholder-shown+.cur{display:block}
+.in input::placeholder{color:var(--dim)}
+.ent{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--mut);font:12px "JetBrains Mono",monospace;cursor:pointer}
+.ent:hover,.in:focus-within .ent{color:var(--bg);background:var(--sky);border-color:var(--sky)}
+.in input{flex:1;min-width:0;width:100%;background:transparent;border:0;color:var(--ink);font:16px "JetBrains Mono",monospace;min-height:40px;outline:none;caret-color:var(--sky)}
+.hints{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 18px 16px}
+.hints .hl{color:var(--dim);font:12px "JetBrains Mono",monospace;margin-right:2px}
+.hints button{font:12px "JetBrains Mono",monospace;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;min-height:32px;transition:color .15s,border-color .15s}
+.hints button::before{content:"› ";color:var(--lav)}
 .hints button:hover{color:var(--ink);border-color:var(--lav)}
 
 /* stats */
@@ -227,6 +244,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 .brand .at{display:none}
 .links{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent);padding-right:24px}
 .out{height:280px}
+.in label b,.in label .at{display:none}
+.ent span{display:none}
 .area ul{padding-left:20px}
 }
 </style>
@@ -269,13 +288,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
       </div>
 
       <div class="term" aria-label="Interactive terminal">
-        <div class="bar"><i></i><i></i><i></i><span>wahab@secops: ~</span></div>
+        <div class="bar"><i></i><i></i><i></i><span class="ttl">wahab@secops: ~</span><span class="live"><b></b>interactive</span></div>
         <div class="out" id="out" aria-live="polite"></div>
         <form class="in" id="tform" autocomplete="off">
-          <label for="cmd">❯</label>
-          <input id="cmd" name="cmd" type="text" spellcheck="false" placeholder="type help and press Enter" aria-label="Terminal command">
+          <label for="cmd"><b>wahab</b><span class="at">@</span><i>secops</i>:~$</label>
+          <span class="fld"><input id="cmd" name="cmd" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="type a command, e.g. help" aria-label="Terminal command" aria-describedby="thint"><span class="cur" aria-hidden="true"></span></span>
+          <button class="ent" type="submit" aria-label="Run command">↵<span> Enter</span></button>
         </form>
-        <div class="hints" id="hints"></div>
+        <div class="hints"><span class="hl" id="thint">Try a command:</span><span id="hints" style="display:contents"></span></div>
       </div>
     </div>
 
@@ -410,13 +430,14 @@ const out=$('out'),cmd=$('cmd');
 const print=(html)=>{out.insertAdjacentHTML('beforeend',html+'\n');out.scrollTop=out.scrollHeight};
 const C={
  help:()=>`<span class="s">commands</span>
-  whoami     who I am
-  stack      tools I use
-  scan       run a demo image scan
+  about      who I am
+  skills     tools I use
+  projects   my home-lab platform
   areas      what I own at work
-  lab        my home-lab platform
+  scan       run a demo image scan
   contact    how to reach me
-  clear      clear the screen`,
+  clear      clear the screen
+<span class="d">↑ ↓ for history · Tab to complete</span>`,
  whoami:()=>`Abdul Wahab Butt · DevOps and DevSecOps engineer
 CareCloud DevOps team · Rawalpindi, Pakistan
 <span class="g">status: open to work</span>
@@ -437,23 +458,43 @@ github    github.com/wahab-debug`,
  sudo:()=>`<span class="w">permission denied: nice try. least privilege applies here too.</span>`,
  ls:()=>`responsibilities/  security/  homelab/  experience.log  contact.txt`
 };
+C.about=C.whoami;C.skills=C.stack;C.projects=C.lab;
+const PS='<span class="c">wahab@secops:~$</span> ';
+const NAMES=['help','about','skills','projects','areas','scan','contact','clear','whoami','stack','lab','ls'];
+let acted=false;const hist=[];let hi=0;
 let busy=false;
 const scan=async()=>{busy=true;
   const L=[['d','$ trivy image app:latest'],['d','scanning layers...'],['s','os packages ......... checked'],['s','app dependencies .... checked'],['g','critical: 0   high: 0'],['g','✓ image cleared for release']];
   for(const [k,t] of L){print(`<span class="${k}">${esc(t)}</span>`);await wait(380)}
   print('<span class="d">(demo output)</span>');busy=false};
-const run=async raw=>{const v=raw.trim().toLowerCase();if(!v)return;
-  print(`<span class="c">❯</span> ${esc(raw.trim())}`);
+const run=async(raw,echo=true)=>{const v=raw.trim().toLowerCase();if(!v)return;
+  if(echo)print(PS+esc(raw.trim()));
   if(v==='clear'){out.innerHTML='';return}
   if(v==='scan'||v.startsWith('trivy')){if(!busy)await scan();return}
   const key=v.split(/\s+/)[0];
   print(C[key]?C[key]():`command not found: ${esc(key)}  <span class="d">· try help</span>`)};
-$('tform').addEventListener('submit',e=>{e.preventDefault();const v=cmd.value;cmd.value='';run(v)});
-$('hints').innerHTML=['help','whoami','stack','scan','contact'].map(h=>`<button type="button" data-c="${h}">${h}</button>`).join('');
-$('hints').addEventListener('click',e=>{const b=e.target.closest('button');if(b)run(b.dataset.c)});
+$('tform').addEventListener('submit',e=>{e.preventDefault();acted=true;const v=cmd.value;cmd.value='';if(v.trim()){hist.push(v.trim());hi=hist.length}run(v)});
+cmd.addEventListener('focus',()=>{acted=true});
+cmd.addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'&&hist.length){e.preventDefault();hi=Math.max(0,hi-1);cmd.value=hist[hi]}
+  else if(e.key==='ArrowDown'&&hist.length){e.preventDefault();hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||''}
+  else if(e.key==='Tab'&&!e.shiftKey&&cmd.value.trim()){const p=cmd.value.trim().toLowerCase(),m=NAMES.filter(n=>n.startsWith(p));if(m.length===1&&m[0]!==p){e.preventDefault();cmd.value=m[0]}}});
+out.addEventListener('click',()=>{if(!String(getSelection()))cmd.focus({preventScroll:true})});
+$('hints').innerHTML=['help','about','skills','projects','scan','contact'].map(h=>`<button type="button" data-c="${h}">${h}</button>`).join('');
+$('hints').addEventListener('click',e=>{const b=e.target.closest('button');if(b){acted=true;run(b.dataset.c)}});
 (async()=>{
-  const boot=[['d','booting secops shell...'],['g','✓ secrets loaded from vault'],['g','✓ security gates online'],['s','type help, or tap a command below']];
+  const boot=[['d','booting secops shell...'],['g','✓ secrets loaded from vault'],['g','✓ security gates online']];
   for(const [k,t] of boot){print(`<span class="${k}">${t}</span>`);await wait(300)}
+  if(acted)return;
+  const intro='about';
+  if(still){print(PS+intro)}else{
+    out.insertAdjacentHTML('beforeend',PS+'<span id="ty"></span><span class="tc">▍</span>');
+    const ty=$('ty');await wait(500);
+    for(const ch of intro){if(acted)break;ty.textContent+=ch;await wait(110)}
+    out.querySelector('.tc')?.remove();ty.removeAttribute('id');out.insertAdjacentHTML('beforeend','\n');
+    if(ty.textContent!==intro){print('<span class="s">type a command, or tap one below</span>');return}
+    await wait(250)}
+  print(C.about());print('<span class="s">type a command, or tap one below</span>');
 })();
 
 /* ---------- pipeline simulator ---------- */

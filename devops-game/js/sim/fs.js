@@ -75,8 +75,8 @@ export class FS {
     if (n) {
       if (append) { const old = this.read(rp); if (n.size) n.size += data.length; n.data = old + data; }
       else { n.data = data; delete n.size; }
-      delete n.gen;
-    } else this.put(rp, file(data, { o: owner }));
+      delete n.gen; if (this.clock) n.mt = this.clock();
+    } else this.put(rp, file(data, { o: owner, ...(this.clock ? { mt: this.clock() } : {}) }));
   }
   remove(p, openBy) {
     const [d, k] = this.split(p), n = this.raw(p);

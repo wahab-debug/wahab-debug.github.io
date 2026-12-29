@@ -119,7 +119,7 @@ export function keepTime(h, dt) {
   const u = h.units.chrony, ok = u?.active && sources(h).some(s => s.ok);
   if (!ok) { h.skew = (h.skew ?? 0) - (h.drift ?? 0) * dt; return; }
   const since = h.w.time - u.since, step = /^\s*makestep\s+\S+\s+(-?\d+)/m.exec(h.chronyConf ?? h.fs.read(CHRONY) ?? '');
-  if (since >= 2 && Math.abs(h.skew ?? 0) > 1 && step && (+step[1] < 0 || !h.stepped)) { h.journal.push({ t: h.w.time, unit: 'chrony', id: 'chronyd', msg: `System clock was stepped by ${(-h.skew).toFixed(6)} seconds` }); h.skew = 0; h.stepped = true; return; }
+  if (since >= 2 && Math.abs(h.skew ?? 0) > 1 && step && (+step[1] < 0 || !h.stepped)) { const src = sources(h).find(x => x.ok), cj = (msg, sk) => h.journal.push({ t: h.w.time, sk, pid: h.units.chrony?.pid, unit: 'chrony', id: 'chronyd', msg }); if (src) cj(`Selected source ${src.name}`, h.skew ?? 0); cj(`System clock wrong by ${(-h.skew).toFixed(6)} seconds`, h.skew ?? 0); cj(`System clock was stepped by ${(-h.skew).toFixed(6)} seconds`, 0); h.skew = 0; h.stepped = true; return; }
   const s = h.skew ?? 0, max = .083333 * dt; h.skew = Math.abs(s) <= max ? 0 : s - Math.sign(s) * max;   // chrony slews at most 83333 ppm
 }
 function timedatectl(c) {
@@ -135,11 +135,11 @@ const hex = ip => ip.split('.').map(x => (+x).toString(16).padStart(2, '0')).joi
 function chronyc(c) {
   const h = c.h, u = h.units.chrony, a = c.args.filter(x => !/^-[a-z]$/.test(x)), [v = 'tracking'] = a;
   if (!u) return err('chronyc: command not found', 127); if (!u.active) return err('506 Cannot talk to daemon');
-  const S = sources(h), best = S.find(s => s.ok), ok = !!best && Math.abs(h.skew ?? 0) < 1, last = Math.max(1, Math.min(64, Math.round(c.w.time - u.since)));
+  const S = sources(h), best = S.find(s => s.ok), ok = !!best && Math.abs(h.skew ?? 0) < 1, age = Math.max(1, Math.round(c.w.time - u.since)), last = Math.min(64, age);   // iburst fills the reach register fast, then one poll every 64 s
   if (v === 'tracking') return ok ? `Reference ID    : ${hex(best.ip)} (${best.name})\nStratum         : 3\nRef time (UTC)  : ${dateTime(c.w.time - last).replace(/ UTC (\d+)$/, ' $1')}\nSystem time     : 0.000012345 seconds slow of NTP time\nLast offset     : -0.000023117 seconds\nRMS offset      : 0.000023117 seconds\nFrequency       : ${((h.drift ?? 0) * 1e6).toFixed(3)} ppm slow\nResidual freq   : -0.012 ppm\nSkew            : 0.331 ppm\nRoot delay      : 0.001248512 seconds\nRoot dispersion : 0.000523419 seconds\nUpdate interval : 64.2 seconds\nLeap status     : Normal`
     : `Reference ID    : 00000000 ()\nStratum         : 0\nRef time (UTC)  : Thu Jan 01 00:00:00 1970\nSystem time     : 0.000000000 seconds fast of NTP time\nLast offset     : +0.000000000 seconds\nRMS offset      : 0.000000000 seconds\nFrequency       : ${((h.drift ?? 0) * 1e6).toFixed(3)} ppm slow\nResidual freq   : +0.000 ppm\nSkew            : 0.000 ppm\nRoot delay      : 1.000000000 seconds\nRoot dispersion : 1.000000000 seconds\nUpdate interval : 0.0 seconds\nLeap status     : Not synchronised`;
   if (v === 'sources') { const row = (ms, n, st, poll, reach, rx, a1, a2, e) => `${ms} ${n.padEnd(27)}${String(st).padStart(4)}${String(poll).padStart(4)}${String(reach).padStart(6)}${String(rx).padStart(6)}${a1.padStart(9)}[${a2.padStart(7)}] +/- ${e.padStart(6)}`;
-    return `MS Name/IP address         Stratum Poll Reach LastRx Last sample               \n===============================================================================\n` + S.map(s => s.ok ? row(ok ? '^*' : '^?', s.name, 2, 6, last < 8 ? 1 : last < 70 ? 7 : 377, Math.min(last, 64), '-23us', '-41us', '514us') : row('^?', s.name, 0, 10, 0, '-', '+0ns', '+0ns', '0ns')).join('\n'); }
+    return `MS Name/IP address         Stratum Poll Reach LastRx Last sample               \n===============================================================================\n` + S.map(s => s.ok ? row(ok ? '^*' : '^?', s.name, 2, 6, age < 8 ? 1 : age < 70 ? 17 : age < 600 ? 77 : 377, age < 64 ? last : Math.round(age % 64), '-23us', '-41us', '514us') : row('^?', s.name, 0, 10, 0, '-', '+0ns', '+0ns', '0ns')).join('\n'); }
   if (v === 'activity') return `200 OK\n${S.filter(s => s.ok).length} sources online\n0 sources offline\n0 sources doing burst (return to online)\n0 sources doing burst (return to offline)\n${S.filter(s => !s.ok).length} sources with unknown address`;
   if (v === 'makestep') { if (!c.root) return err('501 Not authorised'); if (best) h.skew = 0; return '200 OK'; }
   return err(`Unrecognized command`);

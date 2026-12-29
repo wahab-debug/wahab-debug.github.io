@@ -41,7 +41,7 @@ const hookText = h => [...['deploy', 'post', 'pre'].flatMap(k => Object.values(h
 
 // ---- database password: rotated on db01, Ansible reached only web01
 const OLD_PW = 'k2P9vX4mQ8sWj3Hn', NEW_PW = 'R7nB3qZ6tL1yD5cF';
-const RECAP = `PLAY [Shop servers] *************************************************************\n\nTASK [Gathering Facts] **********************************************************\nok: [web01]\nfatal: [web02]: UNREACHABLE! => {"changed": false, "msg": "Failed to connect to the host via ssh: ssh: connect to host web02 port 22: No route to host", "unreachable": true}\n\nTASK [shop : Write /etc/shop/shop.env] ******************************************\nchanged: [web01]\n\nRUNNING HANDLER [shop : Restart shop] *******************************************\nchanged: [web01]\n\nPLAY RECAP **********************************************************************\nweb01                      : ok=6    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0\nweb02                      : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0\n`;
+const RECAP = `PLAY [Shop servers] *************************************************************\n\nTASK [Gathering Facts] **********************************************************\nok: [web01]\nfatal: [web02]: UNREACHABLE! => {"changed": false, "msg": "Failed to connect to the host via ssh: ssh: connect to host web02 port 22: No route to host", "unreachable": true}\n\nTASK [shop : Write /etc/shop/shop.env] ******************************************\nchanged: [web01]\n\nRUNNING HANDLER [shop : Restart shop] *******************************************\nchanged: [web01]\n\nPLAY RECAP **********************************************************************\nweb01                      : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0\nweb02                      : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0\n`;
 const pwOf = h => h.shop?.pass;
 
 // ---- the pricing image on ci01: the base image tag moved under it
@@ -203,7 +203,7 @@ export const E2E = [
         const orig = h.units.shop.check; h.units.shop.check = () => orig() ?? (() => { const e = h.env('/etc/shop/shop.env'), T = e.PAYMENT_TIMEOUT ?? '60', C = e.PAYMENT_MAX_CONCURRENT ?? ''; if (!/^\d+(\.\d+)?$/.test(T) || +T <= 0) return `shop: PAYMENT_TIMEOUT must be a number of seconds above 0, got "${T}"`; if (C !== '' && (!/^\d+$/.test(C) || +C < 1)) return `shop: PAYMENT_MAX_CONCURRENT must be a whole number above 0, got "${C}"`; Object.assign(h.shop, { payT: +T, payMax: C === '' ? 0 : +C }); })();
         h.units.shop.check();
         h.workAdj = rps => { const wait = Math.min(w.payLat, h.shop.payT ?? 60), need = rps * SHARE * wait; return h.shop.payMax ? { hold: 0, busy: Math.min(h.shop.payMax, need, h.shop.workers - .5) } : { hold: SHARE * wait, busy: 0 }; };
-        for (let i = 0; i < 5; i++) h.say('shop', i % 2 ? `WARN all ${h.shop.workers} workers busy, ${30 + i * 9} requests waiting` : `WARN payment request to ${PAY} still waiting after 25.0s (PAYMENT_TIMEOUT=60s)`);
+        for (let i = 0; i < 5; i++) h.journal.push({ t: w.time - 50 + i * 11 + (h.name === 'web02' ? 3 : 0), unit: 'shop', msg: i % 2 ? `WARN all ${h.shop.workers} workers busy, ${30 + i * 9} requests waiting` : `WARN payment request to ${PAY} still waiting after 25.0s (PAYMENT_TIMEOUT=60s)` });
       }
     },
     goals(w) {

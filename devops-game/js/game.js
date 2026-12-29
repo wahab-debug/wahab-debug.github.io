@@ -8,6 +8,8 @@ export class Session {
   constructor(id) {
     this.t = TICKETS.find(t => t.id === id); this.w = new World(); this.log = [];
     this.t.setup(this.w); this.t.late?.(this.w, yaml);
+    // From here on, a file written on a server gets that server's time as its modification time.
+    for (const h of Object.values(this.w.hosts)) { h.fs.clock = () => this.w.time + (h.skew ?? 0); for (const j of h.journal) { j.pid ??= h.units[j.unit]?.pid; j.sk ??= h.skew ?? 0; } }   // log lines keep the process and the clock they were written with
     this.sh = new Shell(this.w); this.w.last = this.w.measure();
     this.t0 = this.w.time;
   }

@@ -12,7 +12,7 @@ import { opsCommands, sslTime } from './ops.js';
 const err = (e, code = 1) => ({ err: e, code });
 const ago = (w, t) => { const s = Math.max(0, Math.round(w.time - t)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}min ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)} days ago`; };
 const ALIAS = { chronyd: 'chrony', bind9: 'named', postgres: 'postgresql', 'postgresql@16-main': 'postgresql', sshd: 'ssh', 'dhcpd': 'isc-dhcp-server' };
-const jl = (c, j) => `${c.w.stamp(j.t + (c.h.skew ?? 0))} ${c.h.name} ${j.id ?? j.unit}[${c.h.units[j.unit]?.pid ?? 1}]: ${j.msg}`;   // a server writes its log with its own clock
+const jl = (c, j) => `${c.w.stamp(j.t + (j.sk ?? c.h.skew ?? 0))} ${c.h.name} ${j.id ?? j.unit}[${j.pid ?? c.h.units[j.unit]?.pid ?? 1}]: ${j.msg}`;   // a server writes its log with its own clock
 
 function systemctl(c) {
   const o = opt(c.args, 'p n t type property state'), [verb = 'list-units', ...names] = o._, h = c.h;

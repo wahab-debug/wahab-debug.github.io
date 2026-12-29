@@ -98,7 +98,7 @@ export class Host {
   get ip() { return this.addrs[0]?.split('/')[0]; }
   has(ip) { return this.addrs.some(a => a.split('/')[0] === ip); }
   unit(name, o = {}) { return this.units[name] = { name, active: true, enabled: true, since: this.bootAt, pid: 700 + Object.keys(this.units).length * 137, ...o }; }
-  say(unit, msg) { this.journal.push({ t: this.w.time, unit, msg }); if (this.journal.length > 400) this.journal.shift(); }
+  say(unit, msg) { this.journal.push({ t: this.w.time, sk: this.skew ?? 0, pid: this.units[unit]?.pid, unit, msg }); if (this.journal.length > 400) this.journal.shift(); }
   // Reads all netplan files. Returns an error string if they cannot be applied.
   readNet() {
     let addrs = [], gw, dhcp = false;
